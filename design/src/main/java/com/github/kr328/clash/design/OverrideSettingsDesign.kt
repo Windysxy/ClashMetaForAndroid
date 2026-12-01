@@ -72,6 +72,17 @@ class OverrideSettingsDesign(
         val screen = preferenceScreen(context) {
             category(R.string.general)
 
+            selectableList(
+                value = configuration.app::useBuiltinRules,
+                values = booleanValues,
+                valuesText = arrayOf(
+                    R.string.default_,
+                    R.string.enabled,
+                    R.string.disabled,
+                ),
+                title = R.string.use_builtin_rules,
+            )
+
             editableText(
                 value = configuration::httpPort,
                 adapter = NullableTextAdapter.Port,

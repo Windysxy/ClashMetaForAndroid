@@ -19,6 +19,7 @@ import (
 var processors = []processor{
 	patchExternalController, // must before patchOverride, so we only apply ExternalController in Override settings
 	patchOverride,
+	patchDefaultRules,
 	patchGeneral,
 	patchProfile,
 	patchDns,
@@ -69,6 +70,8 @@ func patchDns(cfg *config.RawConfig, _ string) error {
 	if !cfg.DNS.Enable {
 		cfg.DNS = config.DefaultRawConfig().DNS
 		cfg.DNS.Enable = true
+		cfg.DNS.IPv6 = true
+		cfg.DNS.DefaultNameserver = defaultBootstrapNameServers
 		cfg.DNS.NameServer = defaultNameServers
 		cfg.DNS.EnhancedMode = C.DNSFakeIP
 		cfg.DNS.FakeIPRange = defaultFakeIPRange

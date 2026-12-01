@@ -1,13 +1,33 @@
 package config
 
 var (
-	defaultNameServers = []string{
+	defaultBootstrapNameServers = []string{
 		"223.5.5.5",
 		"119.29.29.29",
-		"8.8.4.4",
-		"1.0.0.1",
+	}
+	defaultNameServers = []string{
+		"https://dns.alidns.com/dns-query",
+		"https://doh.pub/dns-query",
 	}
 	defaultFakeIPFilter = []string{
+		// Local & LAN
+		"localhost",
+		"*.local",
+		"*.lan",
+		"captive.apple.com",
+
+		// NetEase / 126 Mail
+		"126.com",
+		"*.126.com",
+		"*.126.net",
+		"*.127.net",
+		"*.163.com",
+		"*.163yun.com",
+		"*.netease.com",
+		"*.yeah.net",
+		"*.nease.net",
+		"*.icoremail.net",
+
 		// Stun Services
 		"+.stun.*.*",
 		"+.stun.*.*.*",

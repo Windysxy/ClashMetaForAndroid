@@ -20,6 +20,11 @@ class ServiceStore(context: Context) {
         to = { it?.toString() ?: "" }
     )
 
+    var defaultProfileInitialized: Boolean by store.boolean(
+        key = "default_profile_initialized",
+        defaultValue = false
+    )
+
     var bypassPrivateNetwork: Boolean by store.boolean(
         key = "bypass_private_network",
         defaultValue = true

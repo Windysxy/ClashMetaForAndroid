@@ -177,6 +177,7 @@
     <string name="strategy">Strategy</string>
     <string name="listen">Listen</string>
     <string name="append_system_dns">Append System DNS</string>
+    <string name="use_builtin_rules">Use Built-in Default Rules</string>
     <string name="use_hosts">Use Hosts</string>
     <string name="enhanced_mode">Enhanced Mode</string>
     <string name="name_server">Name Server</string>

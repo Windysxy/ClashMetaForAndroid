@@ -1,6 +1,7 @@
 package com.github.kr328.clash.service
 
 import android.content.Context
+import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.service.data.Database
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.data.Pending
@@ -16,6 +17,7 @@ import com.github.kr328.clash.service.util.pendingDir
 import com.github.kr328.clash.service.util.sendProfileChanged
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
@@ -25,11 +27,45 @@ class ProfileManager(private val context: Context) : IProfileManager,
     CoroutineScope by CoroutineScope(Dispatchers.IO) {
     private val store = ServiceStore(context)
 
-    init {
-        launch {
-            Database.database //.init
+    private val initJob: Job = launch {
+        Database.database //.init
 
-            ProfileReceiver.rescheduleAll(context)
+        ensureDefaultProfile()
+
+        ProfileReceiver.rescheduleAll(context)
+    }
+
+    private suspend fun ensureDefaultProfile() {
+        if (store.defaultProfileInitialized) return
+
+        try {
+            val hasExisting = ImportedDao().queryAllUUIDs().isNotEmpty() ||
+                PendingDao().queryAllUUIDs().isNotEmpty()
+            if (hasExisting) {
+                store.defaultProfileInitialized = true
+                return
+            }
+
+            val uuid = create(
+                type = Profile.Type.File,
+                name = "Default (Shadowrocket Optimized)",
+                source = "",
+                ageSecretKey = null,
+            )
+
+            val configFile = context.pendingDir.resolve(uuid.toString()).resolve("config.yaml")
+            context.resources.openRawResource(R.raw.default_rules).use { input ->
+                configFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+
+            ProfileProcessor.apply(context, uuid, null)
+            ProfileProcessor.active(context, uuid)
+            store.defaultProfileInitialized = true
+            Log.i("Initialized built-in default profile $uuid")
+        } catch (e: Exception) {
+            Log.w("Initialize built-in default profile failed: $e", e)
         }
     }
 
@@ -154,6 +190,8 @@ class ProfileManager(private val context: Context) : IProfileManager,
     }
 
     override suspend fun queryAll(): List<Profile> {
+        initJob.join()
+
         val uuids = withContext(Dispatchers.IO) {
             (ImportedDao().queryAllUUIDs() + PendingDao().queryAllUUIDs()).distinct()
         }
@@ -162,6 +200,8 @@ class ProfileManager(private val context: Context) : IProfileManager,
     }
 
     override suspend fun queryActive(): Profile? {
+        initJob.join()
+
         val active = store.activeProfile ?: return null
 
         return if (ImportedDao().exists(active)) {
