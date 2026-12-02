@@ -94,6 +94,15 @@ rules:
   - DOMAIN-SUFFIX,alidns.com,DIRECT
   - DOMAIN-SUFFIX,dns.pub,DIRECT
   - DOMAIN-SUFFIX,doh.pub,DIRECT
+  # ==================== WebRTC STUN / TURN (Direct P2P & Antigravity Remote) ====================
+  - DOMAIN-SUFFIX,stun.l.google.com,DIRECT
+  - DOMAIN-SUFFIX,stun1.l.google.com,DIRECT
+  - DOMAIN-SUFFIX,stun2.l.google.com,DIRECT
+  - DOMAIN-SUFFIX,stun3.l.google.com,DIRECT
+  - DOMAIN-SUFFIX,stun4.l.google.com,DIRECT
+  - DST-PORT,3478,DIRECT
+  - DST-PORT,5349,DIRECT
+  - DST-PORT,19302,DIRECT
   # ==================== LAN / Private Networks (no-resolve) ====================
   - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
   - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
@@ -111,6 +120,7 @@ rules:
   - DOMAIN-SUFFIX,apple-relay.cloudflare.com,PROXY
   - DOMAIN-SUFFIX,apple-relay.fastly-edge.com,PROXY
   - DOMAIN-SUFFIX,apple-relay.mask.apple-dns.net,PROXY
+  - DOMAIN,cn.bing.com,DIRECT
   - DOMAIN,copilot.microsoft.com,PROXY
   - DOMAIN,copilot.bing.com,PROXY
   - DOMAIN-SUFFIX,bing.com,PROXY
