@@ -373,6 +373,17 @@ object NodeConfigManager {
                     sb.appendLine("        - ${quoteYaml(node.wsHost)}")
                 }
             }
+            "xhttp" -> {
+                sb.appendLine("    network: xhttp")
+                sb.appendLine("    xhttp-opts:")
+                sb.appendLine("      path: ${quoteYaml(node.wsPath.ifBlank { "/" })}")
+                if (node.wsHost.isNotBlank()) {
+                    sb.appendLine("      host: ${quoteYaml(node.wsHost)}")
+                }
+                if (node.xhttpMode.isNotBlank()) {
+                    sb.appendLine("      mode: ${quoteYaml(node.xhttpMode)}")
+                }
+            }
         }
     }
 

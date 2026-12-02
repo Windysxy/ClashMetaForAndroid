@@ -17,9 +17,10 @@ data class ProxyNode(
     val sni: String = "",
     val skipCertVerify: Boolean = false,
     val udp: Boolean = true,
-    val network: String = "", // "", tcp, ws, grpc
+    val network: String = "", // "", tcp, ws, grpc, h2, xhttp
     val wsPath: String = "",
     val wsHost: String = "",
+    val xhttpMode: String = "", // xhttp mode: auto, packet-up, stream-up, stream-one
     val flow: String = "", // vless flow e.g. xtls-rprx-vision
     val fingerprint: String = "", // client-fingerprint
     val realityPublicKey: String = "",

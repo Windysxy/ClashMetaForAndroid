@@ -177,8 +177,8 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
                 "HTTP (http)",
                 "Raw YAML",
             )
-            val networks = listOf("", "ws", "grpc", "h2")
-            val networkLabels = listOf("TCP (default)", "WebSocket (ws)", "gRPC (grpc)", "HTTP/2 (h2)")
+            val networks = listOf("", "ws", "grpc", "h2", "xhttp")
+            val networkLabels = listOf("TCP (default)", "WebSocket (ws)", "gRPC (grpc)", "HTTP/2 (h2)", "XHTTP (xhttp)")
 
             val scroll = ScrollView(context)
             val form = LinearLayout(context).apply {
@@ -360,6 +360,7 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
                         network = networks[netSpinner.selectedItemPosition],
                         wsPath = wsPathEdit.text?.toString()?.trim().orEmpty(),
                         wsHost = wsHostEdit.text?.toString()?.trim().orEmpty(),
+                        xhttpMode = existing?.xhttpMode.orEmpty(),
                         flow = flowEdit.text?.toString()?.trim().orEmpty(),
                         fingerprint = fpEdit.text?.toString()?.trim().orEmpty(),
                         realityPublicKey = pbkEdit.text?.toString()?.trim().orEmpty(),

@@ -296,9 +296,15 @@ object ProxyNodeUriParser {
         val flow = uri.getQueryParameter("flow").orEmpty()
         val pbk = uri.getQueryParameter("pbk").orEmpty()
         val sid = uri.getQueryParameter("sid").orEmpty()
-        val network = uri.getQueryParameter("type").orEmpty().lowercase().takeIf { it in listOf("ws", "grpc", "h2") }.orEmpty()
+        val rawNet = uri.getQueryParameter("type").orEmpty().lowercase()
+        val network = when (rawNet) {
+            "ws", "grpc", "h2", "xhttp" -> rawNet
+            "splithttp" -> "xhttp"
+            else -> ""
+        }
         val path = uri.getQueryParameter("path").orEmpty().ifBlank { uri.getQueryParameter("serviceName").orEmpty() }
         val host = uri.getQueryParameter("host").orEmpty()
+        val xhttpMode = uri.getQueryParameter("mode").orEmpty()
         val insecure = uri.getQueryParameter("allowInsecure") == "1" ||
             uri.getQueryParameter("insecure") == "1"
 
@@ -314,6 +320,7 @@ object ProxyNodeUriParser {
             network = network,
             wsPath = path,
             wsHost = host,
+            xhttpMode = xhttpMode,
             flow = flow,
             fingerprint = fp,
             realityPublicKey = pbk,
