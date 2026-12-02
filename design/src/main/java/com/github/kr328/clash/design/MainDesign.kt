@@ -18,6 +18,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         ToggleStatus,
         OpenProxy,
         OpenProfiles,
+        OpenNodes,
         OpenProviders,
         OpenLogs,
         OpenSettings,
@@ -34,6 +35,12 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
     suspend fun setProfileName(name: String?) {
         withContext(Dispatchers.Main) {
             binding.profileName = name
+        }
+    }
+
+    suspend fun setNodeCount(count: Int) {
+        withContext(Dispatchers.Main) {
+            binding.nodeCount = count
         }
     }
 
