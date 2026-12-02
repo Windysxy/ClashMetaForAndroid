@@ -1,8 +1,10 @@
 package com.github.kr328.clash.design
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.view.View
 import android.widget.TextView
+import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.github.kr328.clash.core.util.formatTrafficBytes
@@ -13,6 +15,7 @@ import com.github.kr328.clash.design.dialog.AppBottomSheetDialog
 import com.github.kr328.clash.design.util.applyFrom
 import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.layoutInflater
+import com.github.kr328.clash.design.util.resolveThemedColor
 import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.model.AppProxyTrafficRecord
 import com.github.kr328.clash.service.model.TrafficSessionRecord
@@ -44,8 +47,30 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
         data class SelectPeriod(val period: Period) : Request()
         data class ShiftPeriod(val delta: Int) : Request()
         data class OpenSessionDetail(val session: TrafficSessionRecord) : Request()
+        object ToggleFloatingWindow : Request()
         object Refresh : Request()
         object Clear : Request()
+    }
+
+    class SessionDetailHandle internal constructor(
+        val sessionId: Long,
+        private val dialog: AppBottomSheetDialog,
+        private val updateFn: (TrafficSessionRecord, List<AppProxyTrafficRecord>) -> Unit,
+    ) {
+        val isShowing: Boolean
+            get() = dialog.isShowing
+
+        fun update(session: TrafficSessionRecord, appItems: List<AppProxyTrafficRecord>) {
+            if (dialog.isShowing) {
+                updateFn(session, appItems)
+            }
+        }
+
+        fun dismiss() {
+            if (dialog.isShowing) {
+                dialog.dismiss()
+            }
+        }
     }
 
     private val binding = DesignTrafficStatsBinding
@@ -155,10 +180,30 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
         }
     }
 
+    suspend fun selectTab(tab: Tab) {
+        withContext(Dispatchers.Main) {
+            val targetIdx = if (tab == Tab.Apps) 0 else 1
+            if (binding.tabLayout.selectedTabPosition != targetIdx) {
+                binding.tabLayout.getTabAt(targetIdx)?.select()
+            }
+        }
+    }
+
+    suspend fun setFloatingWindowEnabled(enabled: Boolean) {
+        withContext(Dispatchers.Main) {
+            val tint = if (enabled) {
+                context.resolveThemedColor(com.google.android.material.R.attr.colorPrimary)
+            } else {
+                context.resolveThemedColor(androidx.appcompat.R.attr.colorControlNormal)
+            }
+            ImageViewCompat.setImageTintList(binding.floatingView, ColorStateList.valueOf(tint))
+        }
+    }
+
     suspend fun showSessionDetail(
         session: TrafficSessionRecord,
         appItems: List<AppProxyTrafficRecord>,
-    ) = withContext(Dispatchers.Main) {
+    ): SessionDetailHandle = withContext(Dispatchers.Main) {
         val view = context.layoutInflater.inflate(R.layout.dialog_traffic_session_detail, null, false)
         val dialog = AppBottomSheetDialog(context)
         dialog.setContentView(view)
@@ -167,41 +212,50 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
         val timeOnlyFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
         val dayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
-        val startDate = Date(session.startedAt)
-        val endMillis = if (session.active) System.currentTimeMillis() else session.endedAt.coerceAtLeast(session.startedAt)
-        val endDate = Date(endMillis)
-        val startStr = dateTimeFormat.format(startDate)
-        val endStr = if (session.active) {
-            context.getString(R.string.traffic_session_running)
-        } else if (dayKeyFormat.format(startDate) == dayKeyFormat.format(endDate)) {
-            timeOnlyFormat.format(endDate)
-        } else {
-            dateTimeFormat.format(endDate)
-        }
-
-        view.findViewById<TextView>(R.id.detail_time_view).text = "$startStr  ~  $endStr"
-        view.findViewById<TextView>(R.id.detail_profile_view).text = session.profileName.ifBlank { "Default" }
-        view.findViewById<TextView>(R.id.detail_summary_view).text = context.getString(
-            R.string.format_traffic_session_header_summary,
-            formatTrafficBytes(session.proxyTotal),
-            formatTrafficBytes(session.proxyUpload),
-            formatTrafficBytes(session.proxyDownload),
-            formatTrafficBytes(session.directTotal),
-        )
-
+        val timeView = view.findViewById<TextView>(R.id.detail_time_view)
+        val profileView = view.findViewById<TextView>(R.id.detail_profile_view)
+        val summaryView = view.findViewById<TextView>(R.id.detail_summary_view)
         val listView = view.findViewById<RecyclerView>(R.id.detail_app_list)
         val emptyView = view.findViewById<TextView>(R.id.detail_empty_view)
-        if (appItems.isEmpty()) {
-            listView.visibility = View.GONE
-            emptyView.visibility = View.VISIBLE
-        } else {
-            emptyView.visibility = View.GONE
-            listView.visibility = View.VISIBLE
-            val detailAdapter = TrafficAppAdapter(context)
-            detailAdapter.update(appItems)
-            listView.layoutManager = LinearLayoutManager(context)
-            listView.adapter = detailAdapter
+
+        val detailAdapter = TrafficAppAdapter(context)
+        listView.layoutManager = LinearLayoutManager(context)
+        listView.adapter = detailAdapter
+
+        fun bindContent(s: TrafficSessionRecord, items: List<AppProxyTrafficRecord>) {
+            val startDate = Date(s.startedAt)
+            val endMillis = if (s.active) System.currentTimeMillis() else s.endedAt.coerceAtLeast(s.startedAt)
+            val endDate = Date(endMillis)
+            val startStr = dateTimeFormat.format(startDate)
+            val endStr = if (s.active) {
+                context.getString(R.string.traffic_session_running)
+            } else if (dayKeyFormat.format(startDate) == dayKeyFormat.format(endDate)) {
+                timeOnlyFormat.format(endDate)
+            } else {
+                dateTimeFormat.format(endDate)
+            }
+
+            timeView.text = "$startStr  ~  $endStr"
+            profileView.text = s.profileName.ifBlank { "Default" }
+            summaryView.text = context.getString(
+                R.string.format_traffic_session_header_summary,
+                formatTrafficBytes(s.proxyTotal),
+                formatTrafficBytes(s.proxyUpload),
+                formatTrafficBytes(s.proxyDownload),
+                formatTrafficBytes(s.directTotal),
+            )
+
+            if (items.isEmpty()) {
+                listView.visibility = View.GONE
+                emptyView.visibility = View.VISIBLE
+            } else {
+                emptyView.visibility = View.GONE
+                listView.visibility = View.VISIBLE
+                detailAdapter.update(items)
+            }
         }
+
+        bindContent(session, appItems)
 
         view.findViewById<View>(R.id.detail_close_view).setOnClickListener {
             dialog.dismiss()
@@ -210,6 +264,14 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.behavior.skipCollapsed = true
         dialog.show()
+
+        SessionDetailHandle(session.id, dialog) { updatedSession, updatedItems ->
+            bindContent(updatedSession, updatedItems)
+        }
+    }
+
+    fun requestToggleFloatingWindow() {
+        requests.trySend(Request.ToggleFloatingWindow)
     }
 
     suspend fun confirmClear(): Boolean = withContext(Dispatchers.Main) {

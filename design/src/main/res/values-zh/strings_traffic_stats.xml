@@ -31,4 +31,9 @@
     <string name="traffic_session_detail_title">本次代理应用流量</string>
     <string name="traffic_session_empty_apps">此次代理暂无应用代理流量记录</string>
     <string name="format_traffic_session_header_summary">代理 %1$s（↑ %2$s · ↓ %3$s）· 直连 %4$s</string>
+    <string name="floating_traffic_window_title">流量悬浮窗</string>
+    <string name="floating_traffic_window_desc">开启代理时在屏幕上方悬浮显示实时流量，点击直达本次代理详情</string>
+    <string name="floating_traffic_permission_required">请先授予「显示在其他应用上层」悬浮窗权限</string>
+    <string name="floating_traffic_enabled">已开启流量悬浮窗</string>
+    <string name="floating_traffic_disabled">已关闭流量悬浮窗</string>
 </resources>

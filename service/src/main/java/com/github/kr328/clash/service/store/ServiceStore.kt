@@ -70,4 +70,19 @@ class ServiceStore(context: Context) {
         key = "dynamic_notification",
         defaultValue = true
     )
+
+    var floatingTrafficWindow by store.boolean(
+        key = "floating_traffic_window",
+        defaultValue = false
+    )
+
+    var floatingWindowX by store.int(
+        key = "floating_window_x",
+        defaultValue = -1
+    )
+
+    var floatingWindowY by store.int(
+        key = "floating_window_y",
+        defaultValue = -1
+    )
 }

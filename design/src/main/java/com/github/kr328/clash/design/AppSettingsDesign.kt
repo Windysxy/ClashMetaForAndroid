@@ -22,7 +22,8 @@ class AppSettingsDesign(
     onHideIconChange: (hide: Boolean) -> Unit,
 ) : Design<AppSettingsDesign.Request>(context) {
     enum class Request {
-        ReCreateAllActivities
+        ReCreateAllActivities,
+        ToggleFloatingWindow,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -97,6 +98,17 @@ class AppSettingsDesign(
                 summary = R.string.show_traffic_summary
             ) {
                 enabled = !running
+            }
+
+            switch(
+                value = srvStore::floatingTrafficWindow,
+                icon = R.drawable.ic_baseline_picture_in_picture,
+                title = R.string.floating_traffic_window_title,
+                summary = R.string.floating_traffic_window_desc,
+            ) {
+                listener = OnChangedListener {
+                    requests.trySend(Request.ToggleFloatingWindow)
+                }
             }
         }
 

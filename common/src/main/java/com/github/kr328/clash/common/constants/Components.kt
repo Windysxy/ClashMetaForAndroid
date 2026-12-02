@@ -8,4 +8,5 @@ object Components {
 
     val MAIN_ACTIVITY = ComponentName(packageName, "$componentsPackageName.MainActivity")
     val PROPERTIES_ACTIVITY = ComponentName(packageName, "$componentsPackageName.PropertiesActivity")
+    val TRAFFIC_STATS_ACTIVITY = ComponentName(packageName, "$componentsPackageName.TrafficStatsActivity")
 }

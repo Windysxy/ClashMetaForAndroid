@@ -48,6 +48,12 @@ fun Context.sendOverrideChanged() {
     sendBroadcastSelf(intent)
 }
 
+fun Context.sendFloatingWindowChanged() {
+    val intent = Intent(Intents.ACTION_FLOATING_WINDOW_CHANGED)
+
+    sendBroadcastSelf(intent)
+}
+
 fun Context.sendServiceRecreated() {
     sendBroadcastSelf(Intent(Intents.ACTION_SERVICE_RECREATED))
 }

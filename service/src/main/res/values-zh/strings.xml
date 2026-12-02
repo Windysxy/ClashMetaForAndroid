@@ -4,6 +4,7 @@
     <string name="clash_notification_proxy_speed">代理 %1$s↑  %2$s↓</string>
     <string name="clash_notification_proxy_session_sub">本次代理 %1$s</string>
     <string name="clash_notification_proxy_expanded">代理速率：%1$s↑  %2$s↓\n本次代理：%3$s（%4$s↑  %5$s↓）</string>
+    <string name="clash_floating_proxy_total">本次代理 %1$s</string>
     <string name="running">正在运行</string>
     <string name="format_update_complete">更新 %s 成功</string>
     <string name="format_update_failure">"更新 %1$s: %2$s "</string>

@@ -31,4 +31,9 @@
     <string name="traffic_session_detail_title">Session App Traffic</string>
     <string name="traffic_session_empty_apps">No proxied app traffic recorded in this session</string>
     <string name="format_traffic_session_header_summary">Proxy %1$s (↑ %2$s · ↓ %3$s) · Direct %4$s</string>
+    <string name="floating_traffic_window_title">Floating Traffic Window</string>
+    <string name="floating_traffic_window_desc">Show live proxy traffic overlay while running; tap to open current session details</string>
+    <string name="floating_traffic_permission_required">Please grant "Display over other apps" permission to enable floating window</string>
+    <string name="floating_traffic_enabled">Floating traffic window enabled</string>
+    <string name="floating_traffic_disabled">Floating traffic window disabled</string>
 </resources>
