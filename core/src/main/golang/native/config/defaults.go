@@ -10,11 +10,19 @@ var (
 		"https://doh.pub/dns-query",
 	}
 	defaultFakeIPFilter = []string{
-		// Local & LAN
+		// Local, LAN & Captive Portal / NTP (Android, MIUI, Apple)
 		"localhost",
 		"*.local",
 		"*.lan",
 		"captive.apple.com",
+		"connect.rom.miui.com",
+		"connectivitycheck.gstatic.com",
+		"connectivitycheck.android.com",
+		"clients3.google.com",
+		"time.android.com",
+		"*.ntp.org",
+		"ntp.*.com",
+		"time.asia.apple.com",
 
 		// NetEase / 126 Mail
 		"126.com",

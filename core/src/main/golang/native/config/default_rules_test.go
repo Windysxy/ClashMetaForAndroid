@@ -60,8 +60,8 @@ func TestBuiltinDefaultRulesParseAndMatch(t *testing.T) {
 		t.Fatalf("Parse default_rules.yaml: %v", err)
 	}
 
-	if len(cfg.Rules) != 525 {
-		t.Fatalf("expected 525 parsed rules, got %d", len(cfg.Rules))
+	if len(cfg.Rules) != 527 {
+		t.Fatalf("expected 527 parsed rules, got %d", len(cfg.Rules))
 	}
 
 	if _, ok := cfg.Proxies["PROXY"]; !ok {
@@ -151,8 +151,8 @@ rules:
 	if err != nil {
 		t.Fatalf("Parse with builtin rules: %v", err)
 	}
-	if len(cfg.Rules) != 525 {
-		t.Fatalf("expected 525 builtin rules applied, got %d", len(cfg.Rules))
+	if len(cfg.Rules) != 527 {
+		t.Fatalf("expected 527 builtin rules applied, got %d", len(cfg.Rules))
 	}
 	if _, ok := cfg.Proxies["PROXY"]; !ok {
 		t.Fatalf("expected auto-created PROXY group")

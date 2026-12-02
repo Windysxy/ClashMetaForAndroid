@@ -27,6 +27,14 @@ dns:
     - "*.local"
     - "*.lan"
     - "captive.apple.com"
+    - "connect.rom.miui.com"
+    - "connectivitycheck.gstatic.com"
+    - "connectivitycheck.android.com"
+    - "clients3.google.com"
+    - "time.android.com"
+    - "*.ntp.org"
+    - "ntp.*.com"
+    - "time.asia.apple.com"
     - "126.com"
     - "*.126.com"
     - "*.126.net"
@@ -443,6 +451,7 @@ rules:
   # ==================== Google & YouTube (Proxy) ====================
   - DOMAIN-KEYWORD,blogspot,PROXY
   - DOMAIN-KEYWORD,google,PROXY
+  - DOMAIN-SUFFIX,1e100.net,PROXY
   - DOMAIN-SUFFIX,abc.xyz,PROXY
   - DOMAIN-SUFFIX,ai.dev,PROXY
   - DOMAIN-SUFFIX,ampproject.org,PROXY
@@ -472,7 +481,8 @@ rules:
   - DOMAIN-SUFFIX,webmproject.org,PROXY
   - DOMAIN-SUFFIX,webrtc.org,PROXY
   - DOMAIN-SUFFIX,widevine.com,PROXY
-  - DOMAIN-SUFFIX,xn--ngstr-lra8j.com,PROXY
+  # Note: xn--ngstr-lra8j.com (Google Play download CDN) is intentionally omitted here
+  # so China GGC IPs (e.g. 180.163.x.x) match GEOIP,CN,DIRECT while overseas IPs fall back to MATCH,PROXY.
   - DOMAIN-SUFFIX,youtu.be,PROXY
   - DOMAIN-SUFFIX,youtube.com,PROXY
   - DOMAIN-SUFFIX,yt.be,PROXY
@@ -518,6 +528,8 @@ rules:
   - DOMAIN-SUFFIX,line-scdn.net,PROXY
   - DOMAIN-SUFFIX,line.me,PROXY
   - DOMAIN-SUFFIX,line.naver.jp,PROXY
+  - DOMAIN-SUFFIX,lin.ee,PROXY
+  - DOMAIN-SUFFIX,linecorp.com,PROXY
   # Omitted (unsupported in ClashMeta/mihomo): USER-AGENT,Line*,PROXY
   - DOMAIN-SUFFIX,licdn.com,PROXY
   - DOMAIN-SUFFIX,linkedin.com,PROXY
