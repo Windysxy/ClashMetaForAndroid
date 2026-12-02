@@ -37,6 +37,32 @@ func queryTotal(upload, download *C.uint64_t) {
 	*download = C.uint64_t(down)
 }
 
+//export queryProxyNow
+func queryProxyNow(upload, download *C.uint64_t) {
+	up, down := tunnel.ProxyNow()
+
+	*upload = C.uint64_t(up)
+	*download = C.uint64_t(down)
+}
+
+//export queryProxyTotal
+func queryProxyTotal(upload, download *C.uint64_t) {
+	up, down := tunnel.ProxyTotal()
+
+	*upload = C.uint64_t(up)
+	*download = C.uint64_t(down)
+}
+
+//export querySplitTraffic
+func querySplitTraffic() *C.char {
+	return marshalJson(tunnel.SnapshotSplitTraffic())
+}
+
+//export drainUidProxyTraffic
+func drainUidProxyTraffic() *C.char {
+	return marshalJson(tunnel.DrainUidProxyTraffic())
+}
+
 //export queryGroupNames
 func queryGroupNames(excludeNotSelectable C.int) *C.char {
 	return marshalJson(tunnel.QueryProxyGroupNames(excludeNotSelectable != 0))

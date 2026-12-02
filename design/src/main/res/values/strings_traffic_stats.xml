@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="traffic_stats">Traffic Statistics</string>
+    <string name="format_traffic_today_proxy">Today proxy: %1$s</string>
+    <string name="traffic_stats_tab_apps">App Usage</string>
+    <string name="traffic_stats_tab_sessions">Proxy History</string>
+    <string name="traffic_period_day">Day</string>
+    <string name="traffic_period_month">Month</string>
+    <string name="traffic_period_year">Year</string>
+    <string name="traffic_period_prev">Previous</string>
+    <string name="traffic_period_next">Next</string>
+    <string name="traffic_refresh">Refresh</string>
+    <string name="traffic_clear">Clear Statistics</string>
+    <string name="traffic_clear_confirm_title">Clear Traffic Statistics</string>
+    <string name="traffic_clear_confirm_message">Clear all historical proxy sessions and app traffic records? The currently running session will continue tracking.</string>
+    <string name="traffic_cleared">Traffic statistics cleared</string>
+    <string name="traffic_summary_proxy_total">Proxy Traffic Total</string>
+    <string name="format_traffic_summary_detail">↑ %1$s · ↓ %2$s · %3$d entries</string>
+    <string name="traffic_empty_apps">No proxied app traffic for this period</string>
+    <string name="traffic_empty_sessions">No proxy session history yet</string>
+    <string name="traffic_app_system_label">System Services</string>
+    <string name="traffic_app_system_desc">Shared system UID / Android system daemons</string>
+    <string name="traffic_app_unknown_label">Unknown Source</string>
+    <string name="traffic_app_unknown_desc">Unattributed or kernel-level proxied connections</string>
+    <string name="traffic_session_running">Running</string>
+    <string name="traffic_label_proxy">Proxy</string>
+    <string name="traffic_label_direct">Direct</string>
+    <string name="format_traffic_up_down">↑ %1$s  ↓ %2$s</string>
+    <string name="format_traffic_session_total">Total %1$s · Proxy %2$d%%</string>
+</resources>

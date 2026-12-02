@@ -4,8 +4,16 @@ import android.content.Context
 import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.core.model.*
+import com.github.kr328.clash.service.clash.module.TrafficStatsModule
 import com.github.kr328.clash.service.data.Selection
 import com.github.kr328.clash.service.data.SelectionDao
+import com.github.kr328.clash.service.data.TrafficStatsDao
+import com.github.kr328.clash.service.model.AppProxyTrafficRecord
+import com.github.kr328.clash.service.model.TrafficSessionRecord
+import com.github.kr328.clash.service.model.TrafficStatsCodec
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.github.kr328.clash.service.remote.IClashManager
 import com.github.kr328.clash.service.remote.ILogObserver
 import com.github.kr328.clash.service.store.ServiceStore
@@ -24,6 +32,53 @@ class ClashManager(private val context: Context) : IClashManager,
 
     override fun queryTrafficTotal(): Long {
         return Clash.queryTrafficTotal()
+    }
+
+    override fun queryProxyTrafficTotal(): Long {
+        return Clash.queryProxyTrafficTotal()
+    }
+
+    override fun queryTrafficSessionsJson(limit: Int): String {
+        TrafficStatsModule.flushActiveNow()
+        val sessions = TrafficStatsDao().querySessions(limit.coerceIn(1, 500)).map {
+            TrafficSessionRecord(
+                id = it.id,
+                startedAt = it.startedAt,
+                endedAt = it.endedAt,
+                active = it.active,
+                profileName = it.profileName,
+                proxyUpload = it.proxyUpload,
+                proxyDownload = it.proxyDownload,
+                directUpload = it.directUpload,
+                directDownload = it.directDownload,
+            )
+        }
+        return TrafficStatsCodec.encodeSessions(sessions)
+    }
+
+    override fun queryAppProxyTrafficJson(datePrefix: String): String {
+        TrafficStatsModule.flushActiveNow()
+        val items = TrafficStatsDao().queryAppTrafficByPrefix(datePrefix).map {
+            AppProxyTrafficRecord(
+                appKey = it.appKey,
+                appLabel = it.appLabel,
+                upload = it.upload,
+                download = it.download,
+            )
+        }
+        return TrafficStatsCodec.encodeAppTraffic(items)
+    }
+
+    override fun queryTodayProxyTrafficTotal(): Long {
+        TrafficStatsModule.flushActiveNow()
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        return TrafficStatsDao().queryProxyTotalForDate(today)
+    }
+
+    override fun clearTrafficStats() {
+        val dao = TrafficStatsDao()
+        dao.clearInactiveSessions()
+        dao.clearAppDailyTraffic()
     }
 
     override fun queryProxyGroupNames(excludeNotSelectable: Boolean): List<String> {

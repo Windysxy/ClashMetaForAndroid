@@ -65,6 +65,8 @@ class MainActivity : BaseActivity<MainDesign>() {
                             startActivity(ProfilesActivity::class.intent)
                         MainDesign.Request.OpenNodes ->
                             startActivity(NodesActivity::class.intent)
+                        MainDesign.Request.OpenTrafficStats ->
+                            startActivity(TrafficStatsActivity::class.intent)
                         MainDesign.Request.OpenProviders ->
                             startActivity(ProvidersActivity::class.intent)
                         MainDesign.Request.OpenLogs -> {
@@ -115,11 +117,15 @@ class MainActivity : BaseActivity<MainDesign>() {
             nodes.size to effective?.name
         }
         setNodeSummary(count, activeNodeName)
+
+        val todayProxy = withClash { queryTodayProxyTrafficTotal() }
+        setTodayProxyTraffic(todayProxy)
     }
 
     private suspend fun MainDesign.fetchTraffic() {
         withClash {
-            setForwarded(queryTrafficTotal())
+            setForwarded(queryProxyTrafficTotal())
+            setTodayProxyTraffic(queryTodayProxyTrafficTotal())
         }
     }
 

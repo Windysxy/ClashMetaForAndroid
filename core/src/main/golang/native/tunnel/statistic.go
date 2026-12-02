@@ -6,6 +6,7 @@ import (
 
 func ResetStatistic() {
 	statistic.DefaultManager.ResetStatistic()
+	ResetSplitStatistic()
 }
 
 func Now() (up int64, down int64) {

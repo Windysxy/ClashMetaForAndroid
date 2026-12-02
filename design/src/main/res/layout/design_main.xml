@@ -24,6 +24,9 @@
             name="activeNodeName"
             type="String" />
         <variable
+            name="todayProxyTraffic"
+            type="String" />
+        <variable
             name="colorClashStarted"
             type="int" />
         <variable
@@ -123,6 +126,15 @@
                     app:icon="@drawable/ic_baseline_dns"
                     app:subtext="@{nodeCount > 0 &amp;&amp; activeNodeName != null ? @string/format_nodes_active(activeNodeName, nodeCount) : @string/nodes_tap_to_configure}"
                     app:text="@string/nodes" />
+
+                <com.github.kr328.clash.design.view.LargeActionCard
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="@dimen/main_card_margin_vertical"
+                    android:onClick="@{() -> self.request(Request.OpenTrafficStats)}"
+                    app:icon="@drawable/ic_baseline_bar_chart"
+                    app:subtext="@{@string/format_traffic_today_proxy(todayProxyTraffic)}"
+                    app:text="@string/traffic_stats" />
 
                 <com.github.kr328.clash.design.view.LargeActionLabel
                     android:layout_width="match_parent"

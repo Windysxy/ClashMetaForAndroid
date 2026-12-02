@@ -11,3 +11,7 @@ fun PendingDao(): PendingDao {
 fun SelectionDao(): SelectionDao {
     return Database.database.openSelectionProxyDao()
 }
+
+fun TrafficStatsDao(): TrafficStatsDao {
+    return Database.database.openTrafficStatsDao()
+}

@@ -12,14 +12,21 @@ import java.lang.ref.SoftReference
 import androidx.room.Database as DB
 
 @DB(
-    version = 2,
-    entities = [Imported::class, Pending::class, Selection::class],
+    version = 3,
+    entities = [
+        Imported::class,
+        Pending::class,
+        Selection::class,
+        TrafficSession::class,
+        AppProxyTrafficDaily::class,
+    ],
     exportSchema = false,
 )
 abstract class Database : RoomDatabase() {
     abstract fun openImportedDao(): ImportedDao
     abstract fun openPendingDao(): PendingDao
     abstract fun openSelectionProxyDao(): SelectionDao
+    abstract fun openTrafficStatsDao(): TrafficStatsDao
 
     companion object {
         val database: Database

@@ -42,6 +42,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         install(AppListCacheModule(self))
         install(TimeZoneModule(self))
         install(SuspendModule(self))
+        val trafficStats = install(TrafficStatsModule(self))
 
         try {
             tun.open()
@@ -74,6 +75,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         } finally {
             withContext(NonCancellable) {
                 tun.close()
+                trafficStats.finish()
 
                 stopSelf()
             }

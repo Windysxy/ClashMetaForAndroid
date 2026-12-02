@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import com.github.kr328.clash.core.model.TunnelState
+import com.github.kr328.clash.core.util.formatTrafficBytes
 import com.github.kr328.clash.core.util.trafficTotal
 import com.github.kr328.clash.design.databinding.DesignAboutBinding
 import com.github.kr328.clash.design.databinding.DesignMainBinding
@@ -19,6 +20,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         OpenProxy,
         OpenProfiles,
         OpenNodes,
+        OpenTrafficStats,
         OpenProviders,
         OpenLogs,
         OpenSettings,
@@ -42,6 +44,12 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         withContext(Dispatchers.Main) {
             binding.nodeCount = count
             binding.activeNodeName = activeNodeName
+        }
+    }
+
+    suspend fun setTodayProxyTraffic(bytes: Long) {
+        withContext(Dispatchers.Main) {
+            binding.todayProxyTraffic = formatTrafficBytes(bytes)
         }
     }
 
@@ -88,6 +96,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
 
     init {
         binding.self = this
+        binding.todayProxyTraffic = formatTrafficBytes(0L)
 
         binding.colorClashStarted = context.resolveThemedColor(com.google.android.material.R.attr.colorPrimary)
         binding.colorClashStopped = context.resolveThemedColor(R.attr.colorClashStopped)

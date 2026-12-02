@@ -13,8 +13,7 @@ import com.github.kr328.clash.common.constants.Components
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.core.Clash
-import com.github.kr328.clash.core.util.trafficDownload
-import com.github.kr328.clash.core.util.trafficUpload
+import com.github.kr328.clash.core.util.formatTrafficBytes
 import com.github.kr328.clash.service.R
 import com.github.kr328.clash.service.StatusProvider
 import kotlinx.coroutines.channels.Channel
@@ -44,27 +43,36 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
     private val notificationManager = NotificationManagerCompat.from(service)
 
     private fun update() {
-        val now = Clash.queryTrafficNow()
-        val total = Clash.queryTrafficTotal()
+        val split = Clash.querySplitTraffic()
 
-        val uploading = now.trafficUpload()
-        val downloading = now.trafficDownload()
-        val uploaded = total.trafficUpload()
-        val downloaded = total.trafficDownload()
+        val uploading = "${formatTrafficBytes(split.proxyUpNow)}/s"
+        val downloading = "${formatTrafficBytes(split.proxyDownNow)}/s"
+        val totalProxy = formatTrafficBytes(split.proxyTotal)
+        val uploaded = formatTrafficBytes(split.proxyUpTotal)
+        val downloaded = formatTrafficBytes(split.proxyDownTotal)
+
+        val contentText = service.getString(
+            R.string.clash_notification_proxy_speed,
+            uploading,
+            downloading,
+        )
+        val subText = service.getString(
+            R.string.clash_notification_proxy_session_sub,
+            totalProxy,
+        )
+        val expandedText = service.getString(
+            R.string.clash_notification_proxy_expanded,
+            uploading,
+            downloading,
+            totalProxy,
+            uploaded,
+            downloaded,
+        )
 
         val notification = builder
-            .setContentText(
-                service.getString(
-                    R.string.clash_notification_content,
-                    "$uploading/s", "$downloading/s"
-                )
-            )
-            .setSubText(
-                service.getString(
-                    R.string.clash_notification_content,
-                    uploaded, downloaded
-                )
-            )
+            .setContentText(contentText)
+            .setSubText(subText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
             .build()
 
         notificationManager.notify(R.id.nf_clash_status, notification)

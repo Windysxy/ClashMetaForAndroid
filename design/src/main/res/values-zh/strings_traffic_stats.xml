@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="traffic_stats">流量统计</string>
+    <string name="format_traffic_today_proxy">今日代理：%1$s</string>
+    <string name="traffic_stats_tab_apps">应用统计</string>
+    <string name="traffic_stats_tab_sessions">代理记录</string>
+    <string name="traffic_period_day">按天</string>
+    <string name="traffic_period_month">按月</string>
+    <string name="traffic_period_year">按年</string>
+    <string name="traffic_period_prev">上一周期</string>
+    <string name="traffic_period_next">下一周期</string>
+    <string name="traffic_refresh">刷新</string>
+    <string name="traffic_clear">清空统计</string>
+    <string name="traffic_clear_confirm_title">清空流量统计</string>
+    <string name="traffic_clear_confirm_message">确定清空历史代理记录和应用代理流量统计吗？（正在运行的当前会话会继续记录）</string>
+    <string name="traffic_cleared">已清空流量统计</string>
+    <string name="traffic_summary_proxy_total">该周期代理总流量</string>
+    <string name="format_traffic_summary_detail">↑ %1$s · ↓ %2$s · 共 %3$d 项</string>
+    <string name="traffic_empty_apps">该时间段暂无代理流量记录</string>
+    <string name="traffic_empty_sessions">暂无历史代理开启记录</string>
+    <string name="traffic_app_system_label">系统服务</string>
+    <string name="traffic_app_system_desc">系统共享 UID 及系统后台服务</string>
+    <string name="traffic_app_unknown_label">未知来源</string>
+    <string name="traffic_app_unknown_desc">无法归属到具体应用的代理流量</string>
+    <string name="traffic_session_running">运行中</string>
+    <string name="traffic_label_proxy">代理流量</string>
+    <string name="traffic_label_direct">直连流量</string>
+    <string name="format_traffic_up_down">↑ %1$s  ↓ %2$s</string>
+    <string name="format_traffic_session_total">总计 %1$s · 代理占比 %2$d%%</string>
+</resources>

@@ -123,6 +123,11 @@
             android:exported="false"
             android:label="@string/nodes" />
         <activity
+            android:name=".TrafficStatsActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:label="@string/traffic_stats" />
+        <activity
             android:name=".NewProfileActivity"
             android:configChanges="uiMode"
             android:exported="false"

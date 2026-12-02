@@ -17,6 +17,21 @@ fun Traffic.trafficTotal(): String {
     return trafficString(upload + download)
 }
 
+fun formatTrafficBytes(bytes: Long): String {
+    val safe = bytes.coerceAtLeast(0L)
+    val kb = 1024.0
+    val mb = kb * 1024.0
+    val gb = mb * 1024.0
+    val tb = gb * 1024.0
+    return when {
+        safe >= tb -> String.format(java.util.Locale.US, "%.2f TiB", safe / tb)
+        safe >= gb -> String.format(java.util.Locale.US, "%.2f GiB", safe / gb)
+        safe >= mb -> String.format(java.util.Locale.US, "%.2f MiB", safe / mb)
+        safe >= kb -> String.format(java.util.Locale.US, "%.2f KiB", safe / kb)
+        else -> "$safe B"
+    }
+}
+
 private fun trafficString(scaled: Long): String {
     return when {
         scaled > 1024 * 1024 * 1024 * 100L -> {

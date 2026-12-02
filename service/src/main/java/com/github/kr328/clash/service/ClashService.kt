@@ -36,6 +36,7 @@ class ClashService : BaseService() {
         install(AppListCacheModule(self))
         install(TimeZoneModule(self))
         install(SuspendModule(self))
+        val trafficStats = install(TrafficStatsModule(self))
 
         try {
             while (isActive) {
@@ -61,6 +62,7 @@ class ClashService : BaseService() {
             reason = e.message
         } finally {
             withContext(NonCancellable) {
+                trafficStats.finish()
                 stopSelf()
             }
         }

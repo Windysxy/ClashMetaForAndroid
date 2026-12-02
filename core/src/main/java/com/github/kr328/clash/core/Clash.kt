@@ -50,6 +50,32 @@ object Clash {
         return Bridge.nativeQueryTrafficTotal()
     }
 
+    fun queryProxyTrafficNow(): Traffic {
+        return Bridge.nativeQueryProxyTrafficNow()
+    }
+
+    fun queryProxyTrafficTotal(): Traffic {
+        return Bridge.nativeQueryProxyTrafficTotal()
+    }
+
+    fun querySplitTraffic(): SplitTrafficSnapshot {
+        return runCatching {
+            ConfigurationOverrideJson.decodeFromString(
+                SplitTrafficSnapshot.serializer(),
+                Bridge.nativeQuerySplitTraffic()
+            )
+        }.getOrDefault(SplitTrafficSnapshot())
+    }
+
+    fun drainUidProxyTraffic(): List<UidTrafficDelta> {
+        return runCatching {
+            ConfigurationOverrideJson.decodeFromString(
+                ListSerializer(UidTrafficDelta.serializer()),
+                Bridge.nativeDrainUidProxyTraffic()
+            )
+        }.getOrDefault(emptyList())
+    }
+
     fun notifyDnsChanged(dns: List<String>) {
         Bridge.nativeNotifyDnsChanged(dns.toSet().joinToString(separator = ","))
     }
