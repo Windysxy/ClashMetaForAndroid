@@ -27,4 +27,8 @@
     <string name="traffic_label_direct">直连流量</string>
     <string name="format_traffic_up_down">↑ %1$s  ↓ %2$s</string>
     <string name="format_traffic_session_total">总计 %1$s · 代理占比 %2$d%%</string>
+    <string name="traffic_session_detail_hint">应用明细 ›</string>
+    <string name="traffic_session_detail_title">本次代理应用流量</string>
+    <string name="traffic_session_empty_apps">此次代理暂无应用代理流量记录</string>
+    <string name="format_traffic_session_header_summary">代理 %1$s（↑ %2$s · ↓ %3$s）· 直连 %4$s</string>
 </resources>

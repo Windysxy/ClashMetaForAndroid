@@ -10,6 +10,7 @@ interface IClashManager {
     fun queryTrafficTotal(): Long
     fun queryProxyTrafficTotal(): Long
     fun queryTrafficSessionsJson(limit: Int): String
+    fun querySessionAppTrafficJson(sessionId: Long): String
     fun queryAppProxyTrafficJson(datePrefix: String): String
     fun queryTodayProxyTrafficTotal(): Long
     fun clearTrafficStats()

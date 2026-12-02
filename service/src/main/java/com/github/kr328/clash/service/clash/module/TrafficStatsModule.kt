@@ -164,6 +164,13 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
                             uploadDelta = triple.second,
                             downloadDelta = triple.third,
                         )
+                        dao.accumulateSessionAppTraffic(
+                            sessionId = sessionId,
+                            appKey = appKey,
+                            appLabel = triple.first,
+                            uploadDelta = triple.second,
+                            downloadDelta = triple.third,
+                        )
                     }
                 }
 

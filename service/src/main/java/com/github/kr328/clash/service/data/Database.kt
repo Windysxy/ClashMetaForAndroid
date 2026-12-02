@@ -12,13 +12,14 @@ import java.lang.ref.SoftReference
 import androidx.room.Database as DB
 
 @DB(
-    version = 3,
+    version = 4,
     entities = [
         Imported::class,
         Pending::class,
         Selection::class,
         TrafficSession::class,
         AppProxyTrafficDaily::class,
+        SessionAppProxyTraffic::class,
     ],
     exportSchema = false,
 )

@@ -69,6 +69,19 @@ class ClashManager(private val context: Context) : IClashManager,
         return TrafficStatsCodec.encodeAppTraffic(items)
     }
 
+    override fun querySessionAppTrafficJson(sessionId: Long): String {
+        TrafficStatsModule.flushActiveNow()
+        val items = TrafficStatsDao().querySessionAppTraffic(sessionId).map {
+            AppProxyTrafficRecord(
+                appKey = it.appKey,
+                appLabel = it.appLabel,
+                upload = it.upload,
+                download = it.download,
+            )
+        }
+        return TrafficStatsCodec.encodeAppTraffic(items)
+    }
+
     override fun queryTodayProxyTrafficTotal(): Long {
         TrafficStatsModule.flushActiveNow()
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -77,6 +90,7 @@ class ClashManager(private val context: Context) : IClashManager,
 
     override fun clearTrafficStats() {
         val dao = TrafficStatsDao()
+        dao.clearInactiveSessionAppTraffic()
         dao.clearInactiveSessions()
         dao.clearAppDailyTraffic()
     }

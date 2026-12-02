@@ -48,9 +48,30 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+private val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `session_app_proxy_traffic` (
+                `session_id` INTEGER NOT NULL,
+                `app_key` TEXT NOT NULL,
+                `app_label` TEXT NOT NULL,
+                `upload` INTEGER NOT NULL,
+                `download` INTEGER NOT NULL,
+                PRIMARY KEY(`session_id`, `app_key`)
+            )
+            """.trimIndent()
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_session_app_proxy_traffic_session_id` ON `session_app_proxy_traffic` (`session_id`)"
+        )
+    }
+}
+
 val MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2,
     MIGRATION_2_3,
+    MIGRATION_3_4,
 )
 
 val LEGACY_MIGRATION = ::migrationFromLegacy

@@ -2,22 +2,29 @@ package com.github.kr328.clash.design
 
 import android.content.Context
 import android.view.View
+import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.github.kr328.clash.core.util.formatTrafficBytes
 import com.github.kr328.clash.design.adapter.TrafficAppAdapter
 import com.github.kr328.clash.design.adapter.TrafficSessionAdapter
 import com.github.kr328.clash.design.databinding.DesignTrafficStatsBinding
+import com.github.kr328.clash.design.dialog.AppBottomSheetDialog
 import com.github.kr328.clash.design.util.applyFrom
 import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.model.AppProxyTrafficRecord
 import com.github.kr328.clash.service.model.TrafficSessionRecord
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.coroutines.resume
 
 class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(context) {
@@ -36,6 +43,7 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
         data class SelectTab(val tab: Tab) : Request()
         data class SelectPeriod(val period: Period) : Request()
         data class ShiftPeriod(val delta: Int) : Request()
+        data class OpenSessionDetail(val session: TrafficSessionRecord) : Request()
         object Refresh : Request()
         object Clear : Request()
     }
@@ -44,7 +52,9 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
         .inflate(context.layoutInflater, context.root, false)
 
     private val appAdapter = TrafficAppAdapter(context)
-    private val sessionAdapter = TrafficSessionAdapter(context)
+    private val sessionAdapter = TrafficSessionAdapter(context) { session ->
+        requests.trySend(Request.OpenSessionDetail(session))
+    }
 
     private var currentTab: Tab = Tab.Apps
 
@@ -143,6 +153,63 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
                 binding.emptyMessage = context.getString(R.string.traffic_empty_sessions)
             }
         }
+    }
+
+    suspend fun showSessionDetail(
+        session: TrafficSessionRecord,
+        appItems: List<AppProxyTrafficRecord>,
+    ) = withContext(Dispatchers.Main) {
+        val view = context.layoutInflater.inflate(R.layout.dialog_traffic_session_detail, null, false)
+        val dialog = AppBottomSheetDialog(context)
+        dialog.setContentView(view)
+
+        val dateTimeFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
+        val timeOnlyFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+        val dayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+        val startDate = Date(session.startedAt)
+        val endMillis = if (session.active) System.currentTimeMillis() else session.endedAt.coerceAtLeast(session.startedAt)
+        val endDate = Date(endMillis)
+        val startStr = dateTimeFormat.format(startDate)
+        val endStr = if (session.active) {
+            context.getString(R.string.traffic_session_running)
+        } else if (dayKeyFormat.format(startDate) == dayKeyFormat.format(endDate)) {
+            timeOnlyFormat.format(endDate)
+        } else {
+            dateTimeFormat.format(endDate)
+        }
+
+        view.findViewById<TextView>(R.id.detail_time_view).text = "$startStr  ~  $endStr"
+        view.findViewById<TextView>(R.id.detail_profile_view).text = session.profileName.ifBlank { "Default" }
+        view.findViewById<TextView>(R.id.detail_summary_view).text = context.getString(
+            R.string.format_traffic_session_header_summary,
+            formatTrafficBytes(session.proxyTotal),
+            formatTrafficBytes(session.proxyUpload),
+            formatTrafficBytes(session.proxyDownload),
+            formatTrafficBytes(session.directTotal),
+        )
+
+        val listView = view.findViewById<RecyclerView>(R.id.detail_app_list)
+        val emptyView = view.findViewById<TextView>(R.id.detail_empty_view)
+        if (appItems.isEmpty()) {
+            listView.visibility = View.GONE
+            emptyView.visibility = View.VISIBLE
+        } else {
+            emptyView.visibility = View.GONE
+            listView.visibility = View.VISIBLE
+            val detailAdapter = TrafficAppAdapter(context)
+            detailAdapter.update(appItems)
+            listView.layoutManager = LinearLayoutManager(context)
+            listView.adapter = detailAdapter
+        }
+
+        view.findViewById<View>(R.id.detail_close_view).setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
+        dialog.show()
     }
 
     suspend fun confirmClear(): Boolean = withContext(Dispatchers.Main) {

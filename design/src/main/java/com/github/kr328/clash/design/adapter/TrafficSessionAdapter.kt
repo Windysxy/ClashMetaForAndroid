@@ -17,6 +17,7 @@ import java.util.Locale
 
 class TrafficSessionAdapter(
     private val context: Context,
+    private val onClicked: (TrafficSessionRecord) -> Unit,
 ) : RecyclerView.Adapter<TrafficSessionAdapter.Holder>() {
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -109,6 +110,9 @@ class TrafficSessionAdapter(
             formatTrafficBytes(grand),
             (proxyRatio * 100.0).toInt(),
         )
+        holder.itemView.setOnClickListener {
+            onClicked(item)
+        }
     }
 
     override fun getItemCount(): Int = items.size

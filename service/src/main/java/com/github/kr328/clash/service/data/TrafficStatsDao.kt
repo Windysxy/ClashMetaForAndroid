@@ -120,6 +120,76 @@ interface TrafficStatsDao {
     @Query("SELECT COALESCE(SUM(upload + download), 0) FROM app_proxy_traffic_daily WHERE date_key = :dateKey")
     fun queryProxyTotalForDate(dateKey: String): Long
 
+    @Query("SELECT * FROM session_app_proxy_traffic WHERE session_id = :sessionId AND app_key = :appKey LIMIT 1")
+    fun findSessionApp(sessionId: Long, appKey: String): SessionAppProxyTraffic?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertSessionApp(entry: SessionAppProxyTraffic)
+
+    @Query(
+        """
+        UPDATE session_app_proxy_traffic
+        SET app_label = :appLabel,
+            upload = upload + :uploadDelta,
+            download = download + :downloadDelta
+        WHERE session_id = :sessionId AND app_key = :appKey
+        """
+    )
+    fun addSessionAppDelta(
+        sessionId: Long,
+        appKey: String,
+        appLabel: String,
+        uploadDelta: Long,
+        downloadDelta: Long,
+    )
+
+    @Transaction
+    fun accumulateSessionAppTraffic(
+        sessionId: Long,
+        appKey: String,
+        appLabel: String,
+        uploadDelta: Long,
+        downloadDelta: Long,
+    ) {
+        if (sessionId <= 0L || (uploadDelta <= 0L && downloadDelta <= 0L)) return
+        val existing = findSessionApp(sessionId, appKey)
+        if (existing == null) {
+            insertSessionApp(
+                SessionAppProxyTraffic(
+                    sessionId = sessionId,
+                    appKey = appKey,
+                    appLabel = appLabel,
+                    upload = uploadDelta.coerceAtLeast(0L),
+                    download = downloadDelta.coerceAtLeast(0L),
+                )
+            )
+        } else {
+            addSessionAppDelta(
+                sessionId = sessionId,
+                appKey = appKey,
+                appLabel = appLabel,
+                uploadDelta = uploadDelta.coerceAtLeast(0L),
+                downloadDelta = downloadDelta.coerceAtLeast(0L),
+            )
+        }
+    }
+
+    @Query(
+        """
+        SELECT app_key AS appKey,
+               app_label AS appLabel,
+               upload AS upload,
+               download AS download
+        FROM session_app_proxy_traffic
+        WHERE session_id = :sessionId AND (upload + download) > 0
+        ORDER BY (upload + download) DESC
+        """
+    )
+    fun querySessionAppTraffic(sessionId: Long): List<AppProxyTrafficAggregate>
+
+    @Query("DELETE FROM session_app_proxy_traffic WHERE session_id NOT IN (SELECT id FROM traffic_sessions WHERE active = 1)")
+    fun clearInactiveSessionAppTraffic()
+
     @Query("DELETE FROM traffic_sessions WHERE active = 0")
     fun clearInactiveSessions()
 

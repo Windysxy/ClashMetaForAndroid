@@ -72,6 +72,16 @@ class TrafficStatsActivity : BaseActivity<TrafficStatsDesign>() {
                                 refreshAll()
                             }
                         }
+                        is TrafficStatsDesign.Request.OpenSessionDetail -> {
+                            val detailAppsJson = withClash {
+                                querySessionAppTrafficJson(req.session.id)
+                            }
+                            val detailApps = TrafficStatsCodec.decodeAppTraffic(detailAppsJson)
+                            val refreshedSessionsJson = withClash { queryTrafficSessionsJson(200) }
+                            val refreshedSessions = TrafficStatsCodec.decodeSessions(refreshedSessionsJson)
+                            val latestSession = refreshedSessions.firstOrNull { it.id == req.session.id } ?: req.session
+                            design.showSessionDetail(latestSession, detailApps)
+                        }
                         TrafficStatsDesign.Request.Refresh -> {
                             refreshAll()
                         }
