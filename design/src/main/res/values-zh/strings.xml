@@ -13,11 +13,14 @@
     <string name="format_nodes_active">当前生效：%1$s（共 %2$d 个节点）</string>
     <string name="format_node_selected">已切换生效节点：%s</string>
     <string name="nodes_empty_title">暂无自定义节点</string>
-    <string name="nodes_empty_tips">点击右上角「+」手动添加节点，或点击导入按钮粘贴 ss / vmess / vless / trojan / hysteria2 节点链接。\n保存后将自动与内置 525 条分流规则合并生成最终 YAML 配置。</string>
+    <string name="nodes_empty_tips">点击顶部导入按钮粘贴订阅链接（http/https）或节点链接（ss / vmess / vless / trojan / hysteria2），或点「+」手动添加。\n保存后自动与内置 525 条分流规则合并生成最终 YAML 配置。</string>
     <string name="nodes_add">添加节点</string>
     <string name="nodes_edit">编辑节点</string>
-    <string name="nodes_import_uri">导入节点链接</string>
-    <string name="nodes_import_uri_hint">粘贴单条或多条节点链接（每行一条），也支持 Base64 节点列表：</string>
+    <string name="nodes_import_uri">导入订阅 / 节点链接</string>
+    <string name="nodes_import_uri_hint">粘贴订阅链接（http:// 或 https://）、节点链接（每行一条）、Clash YAML 或 Base64 节点列表：</string>
+    <string name="nodes_sync_subscriptions">刷新订阅</string>
+    <string name="nodes_fetching_subscription">正在拉取订阅节点…</string>
+    <string name="format_nodes_synced">订阅刷新完成，已合并 %d 个节点</string>
     <string name="nodes_paste_clipboard">粘贴剪贴板</string>
     <string name="nodes_preview_yaml">预览合并配置</string>
     <string name="nodes_preview_title">合并后的完整 YAML（%d 个节点）</string>

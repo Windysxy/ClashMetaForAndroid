@@ -8,6 +8,7 @@ import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.service.model.ProxyNode
 import com.github.kr328.clash.service.node.NodeConfigManager
 import com.github.kr328.clash.service.node.ProxyNodeUriParser
+import com.github.kr328.clash.service.node.ProxySubscriptionFetcher
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.Dispatchers
@@ -23,16 +24,18 @@ class NodesActivity : BaseActivity<NodesDesign>() {
         setContentDesign(design)
 
         var nodes = loadNodes()
+        var subscriptionUrls = loadSubscriptionUrls()
         var selectedNodeId = resolveSelectedId(nodes, loadSelectedNodeId())
-        design.patchNodes(nodes, selectedNodeId)
+        design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
 
         while (isActive) {
             select<Unit> {
                 events.onReceive {
                     if (it == Event.ActivityStart) {
                         nodes = loadNodes()
+                        subscriptionUrls = loadSubscriptionUrls()
                         selectedNodeId = resolveSelectedId(nodes, loadSelectedNodeId())
-                        design.patchNodes(nodes, selectedNodeId)
+                        design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
                     }
                 }
                 design.requests.onReceive { req ->
@@ -40,68 +43,144 @@ class NodesActivity : BaseActivity<NodesDesign>() {
                         is NodesDesign.Request.Select -> {
                             if (req.node.id == selectedNodeId) return@onReceive
                             val newSelectedId = req.node.id
-                            if (applyAndSave(design, nodes, newSelectedId, isSelectionOnly = true)) {
+                            if (applyAndSave(design, nodes, newSelectedId, subscriptionUrls, isSelectionOnly = true)) {
                                 selectedNodeId = newSelectedId
-                                design.patchNodes(nodes, selectedNodeId)
+                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
                             }
                         }
                         NodesDesign.Request.Add -> {
                             val created = design.showNodeEditor(null) ?: return@onReceive
                             val updated = nodes + created
                             val newSelectedId = selectedNodeId ?: created.id
-                            if (applyAndSave(design, updated, newSelectedId)) {
+                            if (applyAndSave(design, updated, newSelectedId, subscriptionUrls)) {
                                 nodes = updated
                                 selectedNodeId = resolveSelectedId(nodes, newSelectedId)
-                                design.patchNodes(nodes, selectedNodeId)
+                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
                             }
                         }
                         NodesDesign.Request.ImportUri -> {
                             val raw = design.showImportUriDialog() ?: return@onReceive
-                            val imported = withContext(Dispatchers.Default) {
+                            val subUrls = ProxyNodeUriParser.extractSubscriptionUrls(raw)
+                            val directNodes = withContext(Dispatchers.Default) {
                                 ProxyNodeUriParser.parseBatch(raw)
                             }
-                            if (imported.isEmpty()) {
+
+                            var updatedNodes = nodes
+                            var updatedSubs = subscriptionUrls
+                            val previousSelectedName = nodes.firstOrNull { it.id == selectedNodeId }?.name
+
+                            if (subUrls.isNotEmpty()) {
+                                val fetchResult = runCatching {
+                                    design.withProgressDialog(getString(DesignR.string.nodes_fetching_subscription)) {
+                                        withContext(Dispatchers.IO) {
+                                            var accNodes = updatedNodes
+                                            val accSubs = updatedSubs.toMutableList()
+                                            for (url in subUrls) {
+                                                val fetched = ProxySubscriptionFetcher.fetchNodes(url)
+                                                accNodes = NodeConfigManager.mergeSubscriptionNodes(accNodes, url, fetched)
+                                                if (url !in accSubs) accSubs.add(url)
+                                            }
+                                            accNodes to accSubs.toList()
+                                        }
+                                    }
+                                }
+                                if (fetchResult.isFailure) {
+                                    val err = fetchResult.exceptionOrNull()
+                                    design.showErrorDialog(err?.message ?: err.toString())
+                                    return@onReceive
+                                }
+                                val (n, s) = fetchResult.getOrThrow()
+                                updatedNodes = n
+                                updatedSubs = s
+                            }
+
+                            if (directNodes.isNotEmpty()) {
+                                updatedNodes = updatedNodes + directNodes
+                            }
+
+                            if (subUrls.isEmpty() && directNodes.isEmpty()) {
                                 design.showToast(DesignR.string.nodes_import_none, ToastDuration.Short)
                                 return@onReceive
                             }
-                            val updated = nodes + imported
-                            val newSelectedId = selectedNodeId ?: imported.first().id
-                            if (applyAndSave(design, updated, newSelectedId)) {
-                                nodes = updated
-                                selectedNodeId = resolveSelectedId(nodes, newSelectedId)
-                                design.patchNodes(nodes, selectedNodeId)
+
+                            val preservedId = updatedNodes.firstOrNull { it.id == selectedNodeId }?.id
+                                ?: previousSelectedName?.let { prev -> updatedNodes.firstOrNull { it.name == prev }?.id }
+                                ?: updatedNodes.firstOrNull()?.id
+
+                            if (applyAndSave(design, updatedNodes, preservedId, updatedSubs)) {
+                                nodes = updatedNodes
+                                subscriptionUrls = updatedSubs
+                                selectedNodeId = resolveSelectedId(nodes, preservedId)
+                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
+                            }
+                        }
+                        NodesDesign.Request.SyncSubscriptions -> {
+                            if (subscriptionUrls.isEmpty()) return@onReceive
+                            val previousSelectedName = nodes.firstOrNull { it.id == selectedNodeId }?.name
+
+                            val syncResult = runCatching {
+                                design.withProgressDialog(getString(DesignR.string.nodes_fetching_subscription)) {
+                                    withContext(Dispatchers.IO) {
+                                        var accNodes = nodes
+                                        for (url in subscriptionUrls) {
+                                            val fetched = ProxySubscriptionFetcher.fetchNodes(url)
+                                            accNodes = NodeConfigManager.mergeSubscriptionNodes(accNodes, url, fetched)
+                                        }
+                                        accNodes
+                                    }
+                                }
+                            }
+                            if (syncResult.isFailure) {
+                                val err = syncResult.exceptionOrNull()
+                                design.showErrorDialog(err?.message ?: err.toString())
+                                return@onReceive
+                            }
+
+                            val updatedNodes = syncResult.getOrThrow()
+                            val preservedId = updatedNodes.firstOrNull { it.id == selectedNodeId }?.id
+                                ?: previousSelectedName?.let { prev -> updatedNodes.firstOrNull { it.name == prev }?.id }
+                                ?: updatedNodes.firstOrNull()?.id
+
+                            if (applyAndSave(design, updatedNodes, preservedId, subscriptionUrls, isSync = true)) {
+                                nodes = updatedNodes
+                                selectedNodeId = resolveSelectedId(nodes, preservedId)
+                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
                             }
                         }
                         is NodesDesign.Request.Edit -> {
                             val edited = design.showNodeEditor(req.node) ?: return@onReceive
                             val updated = nodes.map { if (it.id == req.node.id) edited else it }
                             val newSelectedId = resolveSelectedId(updated, selectedNodeId)
-                            if (applyAndSave(design, updated, newSelectedId)) {
+                            if (applyAndSave(design, updated, newSelectedId, subscriptionUrls)) {
                                 nodes = updated
                                 selectedNodeId = newSelectedId
-                                design.patchNodes(nodes, selectedNodeId)
+                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
                             }
                         }
                         is NodesDesign.Request.Duplicate -> {
                             val copy = req.node.copy(
                                 id = UUID.randomUUID().toString(),
                                 name = "${req.node.name} Copy",
+                                sourceUrl = "",
                             )
                             val updated = nodes + copy
                             val newSelectedId = resolveSelectedId(updated, selectedNodeId)
-                            if (applyAndSave(design, updated, newSelectedId)) {
+                            if (applyAndSave(design, updated, newSelectedId, subscriptionUrls)) {
                                 nodes = updated
                                 selectedNodeId = newSelectedId
-                                design.patchNodes(nodes, selectedNodeId)
+                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
                             }
                         }
                         is NodesDesign.Request.Delete -> {
                             val updated = nodes.filterNot { it.id == req.node.id }
+                            val remainingSources = updated.mapNotNull { it.sourceUrl.takeIf { u -> u.isNotBlank() } }.toSet()
+                            val updatedSubs = subscriptionUrls.filter { it in remainingSources }
                             val newSelectedId = resolveSelectedId(updated, selectedNodeId)
-                            if (applyAndSave(design, updated, newSelectedId)) {
+                            if (applyAndSave(design, updated, newSelectedId, updatedSubs)) {
                                 nodes = updated
+                                subscriptionUrls = updatedSubs
                                 selectedNodeId = newSelectedId
-                                design.patchNodes(nodes, selectedNodeId)
+                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
                             }
                         }
                         NodesDesign.Request.PreviewYaml -> {
@@ -124,6 +203,10 @@ class NodesActivity : BaseActivity<NodesDesign>() {
         NodeConfigManager.loadSelectedNodeId(this@NodesActivity)
     }
 
+    private suspend fun loadSubscriptionUrls(): List<String> = withContext(Dispatchers.IO) {
+        NodeConfigManager.loadSubscriptionUrls(this@NodesActivity)
+    }
+
     private fun resolveSelectedId(nodes: List<ProxyNode>, preferredId: String?): String? {
         return NodeConfigManager.resolveEffectiveSelectedNode(nodes, preferredId)?.id
     }
@@ -132,7 +215,9 @@ class NodesActivity : BaseActivity<NodesDesign>() {
         design: NodesDesign,
         newNodes: List<ProxyNode>,
         newSelectedId: String?,
+        newSubscriptionUrls: List<String>,
         isSelectionOnly: Boolean = false,
+        isSync: Boolean = false,
     ): Boolean {
         val effectiveSelected = NodeConfigManager.resolveEffectiveSelectedNode(newNodes, newSelectedId)
         val mergedYaml = withContext(Dispatchers.IO) {
@@ -179,6 +264,7 @@ class NodesActivity : BaseActivity<NodesDesign>() {
             withContext(Dispatchers.IO) {
                 NodeConfigManager.saveNodes(this@NodesActivity, newNodes)
                 NodeConfigManager.saveSelectedNodeId(this@NodesActivity, effectiveSelected?.id)
+                NodeConfigManager.saveSubscriptionUrls(this@NodesActivity, newSubscriptionUrls)
             }
 
             when {
@@ -189,6 +275,12 @@ class NodesActivity : BaseActivity<NodesDesign>() {
                     design.showToast(
                         getString(DesignR.string.format_node_selected, effectiveSelected.name),
                         ToastDuration.Short,
+                    )
+                }
+                isSync -> {
+                    design.showToast(
+                        getString(DesignR.string.format_nodes_synced, newNodes.size),
+                        ToastDuration.Long,
                     )
                 }
                 else -> {

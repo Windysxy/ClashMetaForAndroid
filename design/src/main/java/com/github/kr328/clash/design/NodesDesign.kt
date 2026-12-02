@@ -10,6 +10,7 @@ import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
@@ -33,6 +34,7 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
     sealed class Request {
         object Add : Request()
         object ImportUri : Request()
+        object SyncSubscriptions : Request()
         object PreviewYaml : Request()
         data class Select(val node: ProxyNode) : Request()
         data class Edit(val node: ProxyNode) : Request()
@@ -55,6 +57,7 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
     init {
         binding.self = this
         binding.empty = true
+        binding.hasSubscriptions = false
 
         binding.activityBarLayout.applyFrom(context)
 
@@ -64,10 +67,11 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
         }
     }
 
-    suspend fun patchNodes(nodes: List<ProxyNode>, selectedNodeId: String?) {
+    suspend fun patchNodes(nodes: List<ProxyNode>, selectedNodeId: String?, hasSubscriptions: Boolean) {
         withContext(Dispatchers.Main) {
             adapter.update(nodes, selectedNodeId)
             binding.empty = nodes.isEmpty()
+            binding.hasSubscriptions = hasSubscriptions
         }
     }
 
@@ -77,6 +81,10 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
 
     fun requestImportUri() {
         requests.trySend(Request.ImportUri)
+    }
+
+    fun requestSyncSubscriptions() {
+        requests.trySend(Request.SyncSubscriptions)
     }
 
     fun requestPreview() {
@@ -115,10 +123,10 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
                 setPadding(0, 0, 0, (8 * dp).toInt())
             }
             val editText = EditText(context).apply {
-                minLines = 5
+                minLines = 4
                 maxLines = 10
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                hint = "ss://... / vmess://... / vless://... / trojan://... / hy2://..."
+                hint = "http://... / https://... / ss://... / vmess://... / vless://..."
             }
 
             container.addView(hintView)
@@ -394,6 +402,33 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
                 .show()
 
             cont.invokeOnCancellation { dialog.dismiss() }
+        }
+    }
+
+    suspend fun <T> withProgressDialog(message: String, block: suspend () -> T): T {
+        val dialog = withContext(Dispatchers.Main) {
+            val dp = context.resources.displayMetrics.density
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((20 * dp).toInt(), (18 * dp).toInt(), (20 * dp).toInt(), (18 * dp).toInt())
+                addView(ProgressBar(context))
+                addView(TextView(context).apply {
+                    text = message
+                    setPadding((16 * dp).toInt(), 0, 0, 0)
+                })
+            }
+            MaterialAlertDialogBuilder(context)
+                .setView(row)
+                .setCancelable(false)
+                .show()
+        }
+        return try {
+            block()
+        } finally {
+            withContext(Dispatchers.Main) {
+                runCatching { dialog.dismiss() }
+            }
         }
     }
 

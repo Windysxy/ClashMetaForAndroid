@@ -8,6 +8,9 @@
         <variable
             name="empty"
             type="boolean" />
+        <variable
+            name="hasSubscriptions"
+            type="boolean" />
 
         <import type="android.view.View" />
     </data>
@@ -65,7 +68,23 @@
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
-                    android:layout_toStartOf="@id/preview_view" />
+                    android:layout_toStartOf="@id/sync_view" />
+
+                <ImageView
+                    android:id="@+id/sync_view"
+                    android:layout_width="@dimen/item_tailing_component_size"
+                    android:layout_height="@dimen/item_tailing_component_size"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/item_tailing_margin"
+                    android:layout_toStartOf="@id/preview_view"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/nodes_sync_subscriptions"
+                    android:focusable="true"
+                    android:onClick="@{() -> self.requestSyncSubscriptions()}"
+                    android:padding="@dimen/toolbar_image_action_padding"
+                    android:src="@drawable/ic_baseline_sync"
+                    android:visibility="@{hasSubscriptions ? View.VISIBLE : View.GONE}" />
 
                 <ImageView
                     android:id="@+id/preview_view"

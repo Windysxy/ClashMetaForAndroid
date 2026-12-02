@@ -12,24 +12,166 @@ import java.net.URLDecoder
 object ProxyNodeUriParser {
     private val json = Json { ignoreUnknownKeys = true }
 
+    private val proxySchemes = listOf(
+        "ss://", "vmess://", "vless://", "trojan://",
+        "hysteria2://", "hy2://", "socks5://", "socks://"
+    )
+
+    fun isSubscriptionUrl(line: String): Boolean {
+        val t = line.trim()
+        return (t.startsWith("http://", ignoreCase = true) ||
+            t.startsWith("https://", ignoreCase = true)) &&
+            !t.contains(' ') && !t.contains('\t')
+    }
+
+    fun extractSubscriptionUrls(input: String): List<String> {
+        return input.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && isSubscriptionUrl(it) }
+            .distinct()
+            .toList()
+    }
+
+    fun parseSubscriptionContent(content: String, sourceUrl: String = ""): List<ProxyNode> {
+        val trimmed = content.trim()
+        if (trimmed.isEmpty()) return emptyList()
+
+        // 1. Try Clash/mihomo YAML format if `proxies:` section is present
+        val yamlNodes = parseClashYamlProxies(trimmed, sourceUrl)
+        if (yamlNodes.isNotEmpty()) {
+            return yamlNodes
+        }
+
+        // 2. Try URI list or Base64-encoded URI list
+        return parseBatch(trimmed).map { node ->
+            if (sourceUrl.isNotBlank()) node.copy(sourceUrl = sourceUrl) else node
+        }
+    }
+
     fun parseBatch(input: String): List<ProxyNode> {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return emptyList()
 
-        // If input has no known URI schemes, try Base64-decoding (common subscription format)
-        val expanded = if (!containsKnownScheme(trimmed)) {
-            decodeBase64Safe(trimmed)?.takeIf { containsKnownScheme(it) } ?: trimmed
+        // If input looks like Clash YAML proxies, parse it directly
+        val yamlNodes = parseClashYamlProxies(trimmed, "")
+        if (yamlNodes.isNotEmpty()) {
+            return yamlNodes
+        }
+
+        // If input has no known proxy URI schemes, try Base64-decoding
+        val expanded = if (!containsKnownProxyScheme(trimmed)) {
+            decodeBase64Safe(trimmed)?.takeIf { decoded ->
+                containsKnownProxyScheme(decoded) || decoded.contains("proxies:")
+            } ?: trimmed
         } else {
             trimmed
+        }
+
+        // Check again in case base64 decoded to Clash YAML
+        if (expanded !== trimmed) {
+            val decodedYaml = parseClashYamlProxies(expanded, "")
+            if (decodedYaml.isNotEmpty()) {
+                return decodedYaml
+            }
         }
 
         val results = mutableListOf<ProxyNode>()
         for (rawLine in expanded.lineSequence()) {
             val line = rawLine.trim()
-            if (line.isEmpty() || line.startsWith("#")) continue
+            if (line.isEmpty() || line.startsWith("#") || isSubscriptionUrl(line)) continue
             parseSingle(line)?.let { results.add(it) }
         }
         return results
+    }
+
+    fun parseClashYamlProxies(yamlText: String, sourceUrl: String): List<ProxyNode> {
+        val lines = yamlText.lines()
+        val proxiesStart = lines.indexOfFirst { it.trimEnd() == "proxies:" || it.trimStart().startsWith("proxies:") && !it.startsWith(" ") && !it.startsWith("\t") }
+        if (proxiesStart < 0) return emptyList()
+
+        val rawBlocks = mutableListOf<List<String>>()
+        var currentBlock: MutableList<String>? = null
+        var itemIndent = -1
+
+        for (i in (proxiesStart + 1) until lines.size) {
+            val line = lines[i]
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+
+            val indent = line.indexOfFirst { it != ' ' && it != '\t' }.takeIf { it >= 0 } ?: continue
+
+            // Reached next top-level YAML key (e.g. proxy-groups:, rules:, dns:)
+            if (indent == 0 && !trimmed.startsWith("-")) {
+                break
+            }
+
+            if (trimmed.startsWith("-")) {
+                if (itemIndent < 0 || indent <= itemIndent) {
+                    itemIndent = indent
+                    currentBlock?.let { rawBlocks.add(it) }
+                    currentBlock = mutableListOf(line)
+                    continue
+                }
+            }
+
+            currentBlock?.add(line)
+        }
+        currentBlock?.let { rawBlocks.add(it) }
+
+        if (rawBlocks.isEmpty()) return emptyList()
+
+        val nodes = mutableListOf<ProxyNode>()
+        for (block in rawBlocks) {
+            val normalized = normalizeYamlBlock(block)
+            val joined = normalized.joinToString("\n")
+            val name = extractYamlField(joined, "name") ?: continue
+            val proto = extractYamlField(joined, "type") ?: ""
+            val server = extractYamlField(joined, "server") ?: ""
+            val port = extractYamlField(joined, "port")?.toIntOrNull() ?: 443
+
+            // Skip built-in direct placeholder if present
+            if (proto.equals("direct", ignoreCase = true) && name == "Default-Direct") continue
+
+            nodes.add(
+                ProxyNode(
+                    name = name,
+                    type = "raw",
+                    server = server,
+                    port = port,
+                    rawYaml = joined,
+                    rawProtocol = proto,
+                    sourceUrl = sourceUrl,
+                )
+            )
+        }
+        return nodes
+    }
+
+    private fun normalizeYamlBlock(block: List<String>): List<String> {
+        val nonEmpty = block.filter { it.isNotBlank() }
+        if (nonEmpty.isEmpty()) return emptyList()
+        val firstLine = nonEmpty.first()
+        val baseIndent = firstLine.indexOfFirst { it != ' ' && it != '\t' }.coerceAtLeast(0)
+        return nonEmpty.map { line ->
+            val spaces = line.indexOfFirst { it != ' ' && it != '\t' }.takeIf { it >= 0 } ?: 0
+            val drop = minOf(spaces, baseIndent)
+            line.substring(drop)
+        }
+    }
+
+    private fun extractYamlField(block: String, key: String): String? {
+        // Matches both block style (`name: "Foo"` / `- name: Foo`) and flow style (`{name: "Foo", ...}`)
+        val quotedRegex = Regex("""(?:^|[{\s,-])$key\s*:\s*(?:"((?:[^"\\]|\\.)*)"|'([^']*)')""", RegexOption.MULTILINE)
+        quotedRegex.find(block)?.let { m ->
+            val v = m.groupValues[1].ifEmpty { m.groupValues[2] }
+            if (v.isNotEmpty()) return v.replace("\\\"", "\"").replace("\\\\", "\\")
+        }
+        val plainRegex = Regex("""(?:^|[{\s,-])$key\s*:\s*([^,\}\n#]+)""", RegexOption.MULTILINE)
+        plainRegex.find(block)?.let { m ->
+            val v = m.groupValues[1].trim()
+            if (v.isNotEmpty()) return v
+        }
+        return null
     }
 
     fun parseSingle(rawUri: String): ProxyNode? {
@@ -43,16 +185,13 @@ object ProxyNodeUriParser {
                 uriStr.startsWith("hy2://", ignoreCase = true) -> parseHysteria2(uriStr)
             uriStr.startsWith("socks5://", ignoreCase = true) ||
                 uriStr.startsWith("socks://", ignoreCase = true) -> parseSocks5(uriStr)
-            uriStr.startsWith("http://", ignoreCase = true) ||
-                uriStr.startsWith("https://", ignoreCase = true) -> parseHttp(uriStr)
             else -> null
         }
     }
 
-    private fun containsKnownScheme(text: String): Boolean {
+    private fun containsKnownProxyScheme(text: String): Boolean {
         val lower = text.lowercase()
-        return listOf("ss://", "vmess://", "vless://", "trojan://", "hysteria2://", "hy2://", "socks5://", "socks://", "http://", "https://")
-            .any { lower.contains(it) }
+        return proxySchemes.any { lower.contains(it) }
     }
 
     private fun parseShadowsocks(uriStr: String): ProxyNode? {
@@ -269,30 +408,6 @@ object ProxyNodeUriParser {
             username = username,
             password = password,
             udp = true,
-        )
-    }
-
-    private fun parseHttp(uriStr: String): ProxyNode? {
-        val uri = runCatching { Uri.parse(uriStr) }.getOrNull() ?: return null
-        val server = uri.host?.trim().orEmpty()
-        val isHttps = uriStr.startsWith("https://", ignoreCase = true)
-        val port = uri.port.takeIf { it > 0 } ?: if (isHttps) 443 else 8080
-        if (server.isBlank()) return null
-
-        val userInfo = uri.userInfo?.let { decodeUrl(it) }.orEmpty()
-        val username = userInfo.substringBefore(":", "")
-        val password = userInfo.substringAfter(":", "")
-        val name = uri.fragment?.let { decodeUrl(it) }.orEmpty().ifBlank { "HTTP-$server:$port" }
-
-        return ProxyNode(
-            name = name,
-            type = "http",
-            server = server,
-            port = port,
-            username = username,
-            password = password,
-            tls = isHttps,
-            udp = false,
         )
     }
 

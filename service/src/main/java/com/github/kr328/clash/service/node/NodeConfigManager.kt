@@ -4,6 +4,7 @@ import android.content.Context
 import com.github.kr328.clash.service.R
 import com.github.kr328.clash.service.model.ProxyNode
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -11,6 +12,7 @@ object NodeConfigManager {
     const val DEFAULT_PROFILE_NAME = "Default (Shadowrocket Optimized)"
     private const val NODES_FILE_NAME = "custom_nodes.json"
     private const val SELECTED_NODE_FILE_NAME = "custom_nodes_selected.txt"
+    private const val SUBSCRIPTIONS_FILE_NAME = "custom_node_subscriptions.json"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -20,6 +22,43 @@ object NodeConfigManager {
 
     private fun nodesFile(context: Context): File = File(context.filesDir, NODES_FILE_NAME)
     private fun selectedNodeFile(context: Context): File = File(context.filesDir, SELECTED_NODE_FILE_NAME)
+    private fun subscriptionsFile(context: Context): File = File(context.filesDir, SUBSCRIPTIONS_FILE_NAME)
+
+    fun loadSubscriptionUrls(context: Context): List<String> {
+        val file = subscriptionsFile(context)
+        if (!file.exists()) return emptyList()
+        return runCatching {
+            json.decodeFromString(
+                ListSerializer(String.serializer()),
+                file.readText()
+            )
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveSubscriptionUrls(context: Context, urls: List<String>) {
+        val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val file = subscriptionsFile(context)
+        if (clean.isEmpty()) {
+            file.delete()
+        } else {
+            file.parentFile?.mkdirs()
+            file.writeText(
+                json.encodeToString(
+                    ListSerializer(String.serializer()),
+                    clean
+                )
+            )
+        }
+    }
+
+    fun mergeSubscriptionNodes(
+        existingNodes: List<ProxyNode>,
+        sourceUrl: String,
+        fetchedNodes: List<ProxyNode>,
+    ): List<ProxyNode> {
+        val kept = existingNodes.filterNot { it.sourceUrl == sourceUrl }
+        return kept + fetchedNodes.map { it.copy(sourceUrl = sourceUrl) }
+    }
 
     fun loadNodes(context: Context): List<ProxyNode> {
         val file = nodesFile(context)
@@ -166,8 +205,22 @@ object NodeConfigManager {
             val count = seen.getOrDefault(baseName, 0)
             seen[baseName] = count + 1
             val finalName = if (count == 0) baseName else "$baseName (${count + 1})"
-            if (finalName == node.name) node else node.copy(name = finalName)
+            if (finalName == node.name) {
+                node
+            } else if (node.type == "raw" && node.rawYaml.isNotBlank()) {
+                val updatedRaw = replaceYamlName(node.rawYaml, finalName)
+                node.copy(name = finalName, rawYaml = updatedRaw)
+            } else {
+                node.copy(name = finalName)
+            }
         }
+    }
+
+    private fun replaceYamlName(rawYaml: String, newName: String): String {
+        val quoted = quoteYaml(newName)
+        val regex = Regex("""((?:^|[{\s,-])name\s*:\s*)(?:"(?:[^"\\]|\\.)*"|'[^']*'|[^,\}\n#]+)""", RegexOption.MULTILINE)
+        val match = regex.find(rawYaml) ?: return rawYaml
+        return rawYaml.replaceRange(match.range, "${match.groupValues[1]}$quoted")
     }
 
     private fun renderProxyYaml(node: ProxyNode): String {
@@ -175,12 +228,17 @@ object NodeConfigManager {
         if (node.type == "raw") {
             val rawLines = node.rawYaml.lines().filter { it.isNotBlank() }
             if (rawLines.isNotEmpty()) {
-                val first = rawLines.first().trimStart()
+                val baseIndent = rawLines.first().indexOfFirst { it != ' ' && it != '\t' }.coerceAtLeast(0)
+                val normalized = rawLines.map { line ->
+                    val spaces = line.indexOfFirst { it != ' ' && it != '\t' }.takeIf { it >= 0 } ?: 0
+                    line.substring(minOf(spaces, baseIndent))
+                }
+                val first = normalized.first()
                 if (first.startsWith("- ")) {
-                    rawLines.forEach { sb.appendLine("  ${it.trimStart()}") }
+                    normalized.forEach { sb.appendLine("  $it") }
                 } else {
                     sb.appendLine("  - $first")
-                    rawLines.drop(1).forEach { sb.appendLine("    ${it.trimStart()}") }
+                    normalized.drop(1).forEach { sb.appendLine("    $it") }
                 }
             }
             return sb.toString()
