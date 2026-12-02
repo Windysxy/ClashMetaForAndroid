@@ -10,6 +10,7 @@ import java.io.File
 object NodeConfigManager {
     const val DEFAULT_PROFILE_NAME = "Default (Shadowrocket Optimized)"
     private const val NODES_FILE_NAME = "custom_nodes.json"
+    private const val SELECTED_NODE_FILE_NAME = "custom_nodes_selected.txt"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -18,6 +19,7 @@ object NodeConfigManager {
     }
 
     private fun nodesFile(context: Context): File = File(context.filesDir, NODES_FILE_NAME)
+    private fun selectedNodeFile(context: Context): File = File(context.filesDir, SELECTED_NODE_FILE_NAME)
 
     fun loadNodes(context: Context): List<ProxyNode> {
         val file = nodesFile(context)
@@ -33,14 +35,44 @@ object NodeConfigManager {
         file.writeText(json.encodeToString(ListSerializer(ProxyNode.serializer()), nodes))
     }
 
-    fun buildMergedYaml(context: Context, nodes: List<ProxyNode>): String {
+    fun loadSelectedNodeId(context: Context): String? {
+        val file = selectedNodeFile(context)
+        if (!file.exists()) return null
+        return runCatching { file.readText().trim().takeIf { it.isNotEmpty() } }.getOrNull()
+    }
+
+    fun saveSelectedNodeId(context: Context, nodeId: String?) {
+        val file = selectedNodeFile(context)
+        if (nodeId.isNullOrBlank()) {
+            file.delete()
+        } else {
+            file.parentFile?.mkdirs()
+            file.writeText(nodeId)
+        }
+    }
+
+    fun resolveEffectiveSelectedNode(nodes: List<ProxyNode>, selectedNodeId: String?): ProxyNode? {
+        if (nodes.isEmpty()) return null
+        val uniqueNodes = deduplicateNames(nodes)
+        return uniqueNodes.firstOrNull { it.id == selectedNodeId } ?: uniqueNodes.first()
+    }
+
+    fun buildMergedYaml(
+        context: Context,
+        nodes: List<ProxyNode>,
+        selectedNodeId: String? = loadSelectedNodeId(context),
+    ): String {
         val template = context.resources.openRawResource(R.raw.default_rules)
             .bufferedReader(Charsets.UTF_8)
             .use { it.readText() }
-        return mergeWithTemplate(template, nodes)
+        return mergeWithTemplate(template, nodes, selectedNodeId)
     }
 
-    fun mergeWithTemplate(templateYaml: String, nodes: List<ProxyNode>): String {
+    fun mergeWithTemplate(
+        templateYaml: String,
+        nodes: List<ProxyNode>,
+        selectedNodeId: String? = null,
+    ): String {
         val lines = templateYaml.lines()
         val beforeProxies = mutableListOf<String>()
         val rulesAndAfter = mutableListOf<String>()
@@ -83,6 +115,7 @@ object NodeConfigManager {
             sb.appendLine("      - DIRECT")
         } else {
             val uniqueNodes = deduplicateNames(nodes)
+            val selected = uniqueNodes.firstOrNull { it.id == selectedNodeId } ?: uniqueNodes.first()
             sb.appendLine("# Custom proxy nodes merged with built-in default routing rules")
             sb.appendLine("proxies:")
             for (node in uniqueNodes) {
@@ -93,11 +126,15 @@ object NodeConfigManager {
             sb.appendLine("  - name: PROXY")
             sb.appendLine("    type: select")
             sb.appendLine("    proxies:")
+            // Put user-selected node first so it is the active default in PROXY
+            sb.appendLine("      - ${quoteYaml(selected.name)}")
+            for (node in uniqueNodes) {
+                if (node.id != selected.id) {
+                    sb.appendLine("      - ${quoteYaml(node.name)}")
+                }
+            }
             if (uniqueNodes.size >= 2) {
                 sb.appendLine("      - AUTO")
-            }
-            for (node in uniqueNodes) {
-                sb.appendLine("      - ${quoteYaml(node.name)}")
             }
             sb.appendLine("      - DIRECT")
 

@@ -108,10 +108,13 @@ class MainActivity : BaseActivity<MainDesign>() {
             setProfileName(queryActive()?.name)
         }
 
-        val count = withContext(Dispatchers.IO) {
-            NodeConfigManager.loadNodes(this@MainActivity).size
+        val (count, activeNodeName) = withContext(Dispatchers.IO) {
+            val nodes = NodeConfigManager.loadNodes(this@MainActivity)
+            val selectedId = NodeConfigManager.loadSelectedNodeId(this@MainActivity)
+            val effective = NodeConfigManager.resolveEffectiveSelectedNode(nodes, selectedId)
+            nodes.size to effective?.name
         }
-        setNodeCount(count)
+        setNodeSummary(count, activeNodeName)
     }
 
     private suspend fun MainDesign.fetchTraffic() {

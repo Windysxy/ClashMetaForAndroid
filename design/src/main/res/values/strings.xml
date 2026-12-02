@@ -182,6 +182,8 @@
     <string name="nodes">Nodes</string>
     <string name="nodes_tap_to_configure">Tap to add proxy nodes (auto-merged with default rules)</string>
     <string name="format_nodes_configured">%d nodes configured · merged with default rules</string>
+    <string name="format_nodes_active">Active: %1$s (%2$d nodes)</string>
+    <string name="format_node_selected">Switched active node to %s</string>
     <string name="nodes_empty_title">No custom nodes yet</string>
     <string name="nodes_empty_tips">Tap + to add a proxy node manually, or tap the import button to paste ss / vmess / vless / trojan / hysteria2 URIs.\nNodes are automatically merged with the built-in 525 routing rules into one YAML config.</string>
     <string name="nodes_add">Add Node</string>

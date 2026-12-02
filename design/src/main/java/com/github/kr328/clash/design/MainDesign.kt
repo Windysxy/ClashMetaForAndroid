@@ -38,9 +38,10 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         }
     }
 
-    suspend fun setNodeCount(count: Int) {
+    suspend fun setNodeSummary(count: Int, activeNodeName: String?) {
         withContext(Dispatchers.Main) {
             binding.nodeCount = count
+            binding.activeNodeName = activeNodeName
         }
     }
 

@@ -8,6 +8,7 @@ import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.service.model.ProxyNode
 import com.github.kr328.clash.service.node.NodeConfigManager
 import com.github.kr328.clash.service.node.ProxyNodeUriParser
+import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -22,24 +23,36 @@ class NodesActivity : BaseActivity<NodesDesign>() {
         setContentDesign(design)
 
         var nodes = loadNodes()
-        design.patchNodes(nodes)
+        var selectedNodeId = resolveSelectedId(nodes, loadSelectedNodeId())
+        design.patchNodes(nodes, selectedNodeId)
 
         while (isActive) {
             select<Unit> {
                 events.onReceive {
                     if (it == Event.ActivityStart) {
                         nodes = loadNodes()
-                        design.patchNodes(nodes)
+                        selectedNodeId = resolveSelectedId(nodes, loadSelectedNodeId())
+                        design.patchNodes(nodes, selectedNodeId)
                     }
                 }
                 design.requests.onReceive { req ->
                     when (req) {
+                        is NodesDesign.Request.Select -> {
+                            if (req.node.id == selectedNodeId) return@onReceive
+                            val newSelectedId = req.node.id
+                            if (applyAndSave(design, nodes, newSelectedId, isSelectionOnly = true)) {
+                                selectedNodeId = newSelectedId
+                                design.patchNodes(nodes, selectedNodeId)
+                            }
+                        }
                         NodesDesign.Request.Add -> {
                             val created = design.showNodeEditor(null) ?: return@onReceive
                             val updated = nodes + created
-                            if (applyAndSave(design, updated)) {
+                            val newSelectedId = selectedNodeId ?: created.id
+                            if (applyAndSave(design, updated, newSelectedId)) {
                                 nodes = updated
-                                design.patchNodes(nodes)
+                                selectedNodeId = resolveSelectedId(nodes, newSelectedId)
+                                design.patchNodes(nodes, selectedNodeId)
                             }
                         }
                         NodesDesign.Request.ImportUri -> {
@@ -52,17 +65,21 @@ class NodesActivity : BaseActivity<NodesDesign>() {
                                 return@onReceive
                             }
                             val updated = nodes + imported
-                            if (applyAndSave(design, updated)) {
+                            val newSelectedId = selectedNodeId ?: imported.first().id
+                            if (applyAndSave(design, updated, newSelectedId)) {
                                 nodes = updated
-                                design.patchNodes(nodes)
+                                selectedNodeId = resolveSelectedId(nodes, newSelectedId)
+                                design.patchNodes(nodes, selectedNodeId)
                             }
                         }
                         is NodesDesign.Request.Edit -> {
                             val edited = design.showNodeEditor(req.node) ?: return@onReceive
                             val updated = nodes.map { if (it.id == req.node.id) edited else it }
-                            if (applyAndSave(design, updated)) {
+                            val newSelectedId = resolveSelectedId(updated, selectedNodeId)
+                            if (applyAndSave(design, updated, newSelectedId)) {
                                 nodes = updated
-                                design.patchNodes(nodes)
+                                selectedNodeId = newSelectedId
+                                design.patchNodes(nodes, selectedNodeId)
                             }
                         }
                         is NodesDesign.Request.Duplicate -> {
@@ -71,21 +88,25 @@ class NodesActivity : BaseActivity<NodesDesign>() {
                                 name = "${req.node.name} Copy",
                             )
                             val updated = nodes + copy
-                            if (applyAndSave(design, updated)) {
+                            val newSelectedId = resolveSelectedId(updated, selectedNodeId)
+                            if (applyAndSave(design, updated, newSelectedId)) {
                                 nodes = updated
-                                design.patchNodes(nodes)
+                                selectedNodeId = newSelectedId
+                                design.patchNodes(nodes, selectedNodeId)
                             }
                         }
                         is NodesDesign.Request.Delete -> {
                             val updated = nodes.filterNot { it.id == req.node.id }
-                            if (applyAndSave(design, updated)) {
+                            val newSelectedId = resolveSelectedId(updated, selectedNodeId)
+                            if (applyAndSave(design, updated, newSelectedId)) {
                                 nodes = updated
-                                design.patchNodes(nodes)
+                                selectedNodeId = newSelectedId
+                                design.patchNodes(nodes, selectedNodeId)
                             }
                         }
                         NodesDesign.Request.PreviewYaml -> {
                             val yaml = withContext(Dispatchers.IO) {
-                                NodeConfigManager.buildMergedYaml(this@NodesActivity, nodes)
+                                NodeConfigManager.buildMergedYaml(this@NodesActivity, nodes, selectedNodeId)
                             }
                             design.showMergedYamlPreview(yaml, nodes.size)
                         }
@@ -99,9 +120,23 @@ class NodesActivity : BaseActivity<NodesDesign>() {
         NodeConfigManager.loadNodes(this@NodesActivity)
     }
 
-    private suspend fun applyAndSave(design: NodesDesign, newNodes: List<ProxyNode>): Boolean {
+    private suspend fun loadSelectedNodeId(): String? = withContext(Dispatchers.IO) {
+        NodeConfigManager.loadSelectedNodeId(this@NodesActivity)
+    }
+
+    private fun resolveSelectedId(nodes: List<ProxyNode>, preferredId: String?): String? {
+        return NodeConfigManager.resolveEffectiveSelectedNode(nodes, preferredId)?.id
+    }
+
+    private suspend fun applyAndSave(
+        design: NodesDesign,
+        newNodes: List<ProxyNode>,
+        newSelectedId: String?,
+        isSelectionOnly: Boolean = false,
+    ): Boolean {
+        val effectiveSelected = NodeConfigManager.resolveEffectiveSelectedNode(newNodes, newSelectedId)
         val mergedYaml = withContext(Dispatchers.IO) {
-            NodeConfigManager.buildMergedYaml(this@NodesActivity, newNodes)
+            NodeConfigManager.buildMergedYaml(this@NodesActivity, newNodes, effectiveSelected?.id)
         }
 
         return try {
@@ -133,17 +168,35 @@ class NodesActivity : BaseActivity<NodesDesign>() {
                 queryByUUID(uuid)?.let { setActive(it) }
             }
 
-            withContext(Dispatchers.IO) {
-                NodeConfigManager.saveNodes(this@NodesActivity, newNodes)
+            // Synchronize PROXY group selection in live Clash runtime / Room SelectionDao
+            val targetName = effectiveSelected?.name ?: "Default-Direct"
+            runCatching {
+                withClash {
+                    patchSelector("PROXY", targetName)
+                }
             }
 
-            if (newNodes.isEmpty()) {
-                design.showToast(DesignR.string.nodes_reset_to_placeholder, ToastDuration.Long)
-            } else {
-                design.showToast(
-                    getString(DesignR.string.format_nodes_merged, newNodes.size),
-                    ToastDuration.Long,
-                )
+            withContext(Dispatchers.IO) {
+                NodeConfigManager.saveNodes(this@NodesActivity, newNodes)
+                NodeConfigManager.saveSelectedNodeId(this@NodesActivity, effectiveSelected?.id)
+            }
+
+            when {
+                newNodes.isEmpty() -> {
+                    design.showToast(DesignR.string.nodes_reset_to_placeholder, ToastDuration.Long)
+                }
+                isSelectionOnly && effectiveSelected != null -> {
+                    design.showToast(
+                        getString(DesignR.string.format_node_selected, effectiveSelected.name),
+                        ToastDuration.Short,
+                    )
+                }
+                else -> {
+                    design.showToast(
+                        getString(DesignR.string.format_nodes_merged, newNodes.size),
+                        ToastDuration.Long,
+                    )
+                }
             }
             true
         } catch (e: Exception) {

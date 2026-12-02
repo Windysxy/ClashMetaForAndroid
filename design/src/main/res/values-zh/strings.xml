@@ -10,6 +10,8 @@
     <string name="nodes">节点配置</string>
     <string name="nodes_tap_to_configure">点击添加代理节点（自动与内置分流规则合并）</string>
     <string name="format_nodes_configured">已配置 %d 个节点 · 已合并默认分流规则</string>
+    <string name="format_nodes_active">当前生效：%1$s（共 %2$d 个节点）</string>
+    <string name="format_node_selected">已切换生效节点：%s</string>
     <string name="nodes_empty_title">暂无自定义节点</string>
     <string name="nodes_empty_tips">点击右上角「+」手动添加节点，或点击导入按钮粘贴 ss / vmess / vless / trojan / hysteria2 节点链接。\n保存后将自动与内置 525 条分流规则合并生成最终 YAML 配置。</string>
     <string name="nodes_add">添加节点</string>

@@ -21,6 +21,9 @@
             name="nodeCount"
             type="int" />
         <variable
+            name="activeNodeName"
+            type="String" />
+        <variable
             name="colorClashStarted"
             type="int" />
         <variable
@@ -118,7 +121,7 @@
                     android:layout_marginVertical="@dimen/main_card_margin_vertical"
                     android:onClick="@{() -> self.request(Request.OpenNodes)}"
                     app:icon="@drawable/ic_baseline_dns"
-                    app:subtext="@{nodeCount > 0 ? @string/format_nodes_configured(nodeCount) : @string/nodes_tap_to_configure}"
+                    app:subtext="@{nodeCount > 0 &amp;&amp; activeNodeName != null ? @string/format_nodes_active(activeNodeName, nodeCount) : @string/nodes_tap_to_configure}"
                     app:text="@string/nodes" />
 
                 <com.github.kr328.clash.design.view.LargeActionLabel

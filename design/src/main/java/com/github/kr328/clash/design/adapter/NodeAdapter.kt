@@ -1,5 +1,6 @@
 package com.github.kr328.clash.design.adapter
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -15,6 +16,16 @@ class NodeAdapter(
     class Holder(val binding: AdapterNodeBinding) : RecyclerView.ViewHolder(binding.root)
 
     var nodes: List<ProxyNode> = emptyList()
+        private set
+    var selectedNodeId: String? = null
+        private set
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun update(newNodes: List<ProxyNode>, newSelectedNodeId: String?) {
+        nodes = newNodes
+        selectedNodeId = newSelectedNodeId
+        notifyDataSetChanged()
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         return Holder(
@@ -27,8 +38,10 @@ class NodeAdapter(
         val binding = holder.binding
 
         binding.node = current
+        binding.selected = (current.id == selectedNodeId)
         binding.setClicked { onClicked(current) }
         binding.setMenu { onMenuClicked(current) }
+        binding.executePendingBindings()
     }
 
     override fun getItemCount(): Int = nodes.size

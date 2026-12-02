@@ -5,6 +5,9 @@
             name="node"
             type="com.github.kr328.clash.service.model.ProxyNode" />
         <variable
+            name="selected"
+            type="boolean" />
+        <variable
             name="clicked"
             type="android.view.View.OnClickListener" />
         <variable
@@ -26,14 +29,26 @@
         android:minHeight="@dimen/item_min_height"
         android:onClick="@{clicked}">
 
-        <TextView
-            android:id="@+id/badge_view"
-            android:layout_width="60dp"
-            android:layout_height="wrap_content"
+        <RadioButton
+            android:id="@+id/radio_view"
+            android:layout_width="@dimen/item_header_component_size"
+            android:layout_height="@dimen/item_header_component_size"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:layout_marginStart="@dimen/item_header_margin"
-            android:layout_marginEnd="12dp"
+            android:layout_marginEnd="4dp"
+            android:checked="@{selected}"
+            android:clickable="false"
+            android:focusable="false"
+            android:gravity="center" />
+
+        <TextView
+            android:id="@+id/badge_view"
+            android:layout_width="54dp"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="10dp"
+            android:layout_toEndOf="@id/radio_view"
             android:gravity="center"
             android:paddingVertical="4dp"
             android:text="@{node.protocolBadge()}"

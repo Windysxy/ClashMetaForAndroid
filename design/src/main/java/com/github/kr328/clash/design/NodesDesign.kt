@@ -34,6 +34,7 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
         object Add : Request()
         object ImportUri : Request()
         object PreviewYaml : Request()
+        data class Select(val node: ProxyNode) : Request()
         data class Edit(val node: ProxyNode) : Request()
         data class Duplicate(val node: ProxyNode) : Request()
         data class Delete(val node: ProxyNode) : Request()
@@ -44,7 +45,7 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
 
     private val adapter = NodeAdapter(
         context = context,
-        onClicked = { requests.trySend(Request.Edit(it)) },
+        onClicked = { requests.trySend(Request.Select(it)) },
         onMenuClicked = { showNodeMenu(it) },
     )
 
@@ -63,11 +64,9 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
         }
     }
 
-    suspend fun patchNodes(nodes: List<ProxyNode>) {
-        adapter.apply {
-            patchDataSet(this::nodes, nodes, id = { it.id })
-        }
+    suspend fun patchNodes(nodes: List<ProxyNode>, selectedNodeId: String?) {
         withContext(Dispatchers.Main) {
+            adapter.update(nodes, selectedNodeId)
             binding.empty = nodes.isEmpty()
         }
     }
