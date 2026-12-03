@@ -53,6 +53,7 @@ abstract class BaseClashWidgetProvider : AppWidgetProvider() {
                     }
                 }
             }
+            ACTION_MIUI_APPWIDGET_UPDATE,
             Intents.ACTION_CLASH_STARTED,
             Intents.ACTION_CLASH_STOPPED,
             Intents.ACTION_PROFILE_LOADED,
@@ -143,6 +144,7 @@ abstract class BaseClashWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val ACTION_MIUI_APPWIDGET_UPDATE = "miui.appwidget.action.APPWIDGET_UPDATE"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }
