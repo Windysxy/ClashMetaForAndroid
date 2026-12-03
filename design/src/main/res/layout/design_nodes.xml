@@ -49,6 +49,17 @@
                 android:gravity="center"
                 android:text="@string/nodes_empty_tips"
                 android:textAppearance="@style/TextAppearance.MaterialComponents.Body2" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/empty_qr_import_button"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:focusable="true"
+                android:onClick="@{() -> self.requestLanQrImport()}"
+                android:text="@string/nodes_lan_qr_import"
+                app:icon="@drawable/baseline_qr_code_scanner" />
         </LinearLayout>
 
         <com.github.kr328.clash.design.view.ActivityBarLayout
@@ -76,8 +87,8 @@
                     android:layout_height="@dimen/item_tailing_component_size"
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/item_tailing_margin"
-                    android:layout_toStartOf="@id/preview_view"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_toStartOf="@id/qr_import_view"
+                    android:background="@drawable/bg_tv_focus_highlight"
                     android:clickable="true"
                     android:contentDescription="@string/nodes_sync_subscriptions"
                     android:focusable="true"
@@ -87,13 +98,28 @@
                     android:visibility="@{hasSubscriptions ? View.VISIBLE : View.GONE}" />
 
                 <ImageView
+                    android:id="@+id/qr_import_view"
+                    android:layout_width="@dimen/item_tailing_component_size"
+                    android:layout_height="@dimen/item_tailing_component_size"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/item_tailing_margin"
+                    android:layout_toStartOf="@id/preview_view"
+                    android:background="@drawable/bg_tv_focus_highlight"
+                    android:clickable="true"
+                    android:contentDescription="@string/nodes_lan_qr_import"
+                    android:focusable="true"
+                    android:onClick="@{() -> self.requestLanQrImport()}"
+                    android:padding="@dimen/toolbar_image_action_padding"
+                    android:src="@drawable/baseline_qr_code_scanner" />
+
+                <ImageView
                     android:id="@+id/preview_view"
                     android:layout_width="@dimen/item_tailing_component_size"
                     android:layout_height="@dimen/item_tailing_component_size"
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/item_tailing_margin"
                     android:layout_toStartOf="@id/import_view"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_tv_focus_highlight"
                     android:clickable="true"
                     android:contentDescription="@string/nodes_preview_yaml"
                     android:focusable="true"
@@ -108,7 +134,7 @@
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/item_tailing_margin"
                     android:layout_toStartOf="@id/add_view"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_tv_focus_highlight"
                     android:clickable="true"
                     android:contentDescription="@string/nodes_import_uri"
                     android:focusable="true"
@@ -123,7 +149,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:layout_marginStart="@dimen/item_tailing_margin"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_tv_focus_highlight"
                     android:clickable="true"
                     android:contentDescription="@string/nodes_add"
                     android:focusable="true"

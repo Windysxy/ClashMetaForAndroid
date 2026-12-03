@@ -7,8 +7,10 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.annotation.AttrRes
 import androidx.annotation.StyleRes
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.design.R
 import com.github.kr328.clash.design.databinding.ComponentLargeActionLabelBinding
+import com.github.kr328.clash.design.util.isTelevision
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.resolveClickableAttrs
 import com.github.kr328.clash.design.util.selectableItemBackground
@@ -54,7 +56,11 @@ class LargeActionLabel @JvmOverloads constructor(
         ) {
             isFocusable = focusable(true)
             isClickable = clickable(true)
-            background = background() ?: context.selectableItemBackground
+            background = background() ?: if (context.isTelevision()) {
+                ContextCompat.getDrawable(context, R.drawable.bg_tv_focus_highlight)
+            } else {
+                context.selectableItemBackground
+            }
         }
 
         context.theme.obtainStyledAttributes(

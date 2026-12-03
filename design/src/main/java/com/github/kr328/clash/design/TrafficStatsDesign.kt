@@ -14,6 +14,7 @@ import com.github.kr328.clash.design.databinding.DesignTrafficStatsBinding
 import com.github.kr328.clash.design.dialog.AppBottomSheetDialog
 import com.github.kr328.clash.design.util.applyFrom
 import com.github.kr328.clash.design.util.bindAppBarElevation
+import com.github.kr328.clash.design.util.isTelevision
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.resolveThemedColor
 import com.github.kr328.clash.design.util.root
@@ -89,6 +90,7 @@ class TrafficStatsDesign(context: Context) : Design<TrafficStatsDesign.Request>(
     init {
         binding.self = this
         binding.showAppTab = true
+        binding.showFloatingToggle = !context.isTelevision()
         binding.empty = true
         binding.emptyMessage = context.getString(R.string.traffic_empty_apps)
         binding.canGoNext = false

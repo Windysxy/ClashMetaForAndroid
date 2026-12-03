@@ -9,6 +9,7 @@ import com.github.kr328.clash.design.preference.*
 import com.github.kr328.clash.design.store.UiStore
 import com.github.kr328.clash.design.util.applyFrom
 import com.github.kr328.clash.design.util.bindAppBarElevation
+import com.github.kr328.clash.design.util.isTelevision
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.store.ServiceStore
@@ -41,6 +42,8 @@ class AppSettingsDesign(
 
         binding.scrollRoot.bindAppBarElevation(binding.activityBarLayout)
 
+        val isTv = context.isTelevision()
+
         val screen = preferenceScreen(context) {
             category(R.string.behavior)
 
@@ -69,25 +72,27 @@ class AppSettingsDesign(
                 }
             }
 
-            switch(
-                value = uiStore::hideAppIcon,
-                icon = R.drawable.ic_baseline_hide,
-                title = R.string.hide_app_icon_title,
-                summary = R.string.hide_app_icon_desc,
-            ) {
-                listener = OnChangedListener {
-                    onHideIconChange(uiStore::hideAppIcon.get())
+            if (!isTv) {
+                switch(
+                    value = uiStore::hideAppIcon,
+                    icon = R.drawable.ic_baseline_hide,
+                    title = R.string.hide_app_icon_title,
+                    summary = R.string.hide_app_icon_desc,
+                ) {
+                    listener = OnChangedListener {
+                        onHideIconChange(uiStore::hideAppIcon.get())
+                    }
                 }
-            }
 
-            switch(
-                value = uiStore::hideFromRecents,
-                icon = R.drawable.ic_baseline_stack,
-                title = R.string.hide_from_recents_title,
-                summary = R.string.hide_from_recents_desc,
-            ) {
-                listener = OnChangedListener {
-                    requests.trySend(Request.ReCreateAllActivities)
+                switch(
+                    value = uiStore::hideFromRecents,
+                    icon = R.drawable.ic_baseline_stack,
+                    title = R.string.hide_from_recents_title,
+                    summary = R.string.hide_from_recents_desc,
+                ) {
+                    listener = OnChangedListener {
+                        requests.trySend(Request.ReCreateAllActivities)
+                    }
                 }
             }
 
@@ -102,43 +107,45 @@ class AppSettingsDesign(
                 enabled = !running
             }
 
-            switch(
-                value = srvStore::floatingTrafficWindow,
-                icon = R.drawable.ic_baseline_picture_in_picture,
-                title = R.string.floating_traffic_window_title,
-                summary = R.string.floating_traffic_window_desc,
-            ) {
-                listener = OnChangedListener {
-                    requests.trySend(Request.ToggleFloatingWindow)
+            if (!isTv) {
+                switch(
+                    value = srvStore::floatingTrafficWindow,
+                    icon = R.drawable.ic_baseline_picture_in_picture,
+                    title = R.string.floating_traffic_window_title,
+                    summary = R.string.floating_traffic_window_desc,
+                ) {
+                    listener = OnChangedListener {
+                        requests.trySend(Request.ToggleFloatingWindow)
+                    }
                 }
-            }
 
-            switch(
-                value = srvStore::superIslandTraffic,
-                icon = R.drawable.ic_baseline_flash_on,
-                title = R.string.super_island_traffic_title,
-                summary = R.string.super_island_traffic_desc,
-            ) {
-                listener = OnChangedListener {
-                    requests.trySend(Request.ToggleSuperIsland)
+                switch(
+                    value = srvStore::superIslandTraffic,
+                    icon = R.drawable.ic_baseline_flash_on,
+                    title = R.string.super_island_traffic_title,
+                    summary = R.string.super_island_traffic_desc,
+                ) {
+                    listener = OnChangedListener {
+                        requests.trySend(Request.ToggleSuperIsland)
+                    }
                 }
-            }
 
-            selectableList(
-                value = srvStore::widgetRefreshIntervalSec,
-                values = arrayOf(1, 2, 3, 5, 10),
-                valuesText = arrayOf(
-                    R.string.widget_interval_1s,
-                    R.string.widget_interval_2s,
-                    R.string.widget_interval_3s,
-                    R.string.widget_interval_5s,
-                    R.string.widget_interval_10s,
-                ),
-                icon = R.drawable.ic_baseline_update,
-                title = R.string.widget_refresh_interval_title,
-            ) {
-                listener = OnChangedListener {
-                    requests.trySend(Request.WidgetSettingsChanged)
+                selectableList(
+                    value = srvStore::widgetRefreshIntervalSec,
+                    values = arrayOf(1, 2, 3, 5, 10),
+                    valuesText = arrayOf(
+                        R.string.widget_interval_1s,
+                        R.string.widget_interval_2s,
+                        R.string.widget_interval_3s,
+                        R.string.widget_interval_5s,
+                        R.string.widget_interval_10s,
+                    ),
+                    icon = R.drawable.ic_baseline_update,
+                    title = R.string.widget_refresh_interval_title,
+                ) {
+                    listener = OnChangedListener {
+                        requests.trySend(Request.WidgetSettingsChanged)
+                    }
                 }
             }
         }

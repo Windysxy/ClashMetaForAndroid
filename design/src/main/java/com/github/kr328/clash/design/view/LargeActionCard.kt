@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import androidx.annotation.AttrRes
+import androidx.core.content.ContextCompat
 import com.github.kr328.clash.design.R
 import com.github.kr328.clash.design.databinding.ComponentLargeActionLabelBinding
 import com.github.kr328.clash.design.util.*
@@ -39,7 +40,11 @@ class LargeActionCard @JvmOverloads constructor(
         context.resolveClickableAttrs(attributeSet, defStyleAttr) {
             isFocusable = focusable(true)
             isClickable = clickable(true)
-            foreground = foreground() ?: context.selectableItemBackground
+            foreground = foreground() ?: if (context.isTelevision()) {
+                ContextCompat.getDrawable(context, R.drawable.bg_tv_card_focus)
+            } else {
+                context.selectableItemBackground
+            }
         }
 
         context.theme.obtainStyledAttributes(

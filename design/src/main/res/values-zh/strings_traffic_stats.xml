@@ -47,4 +47,8 @@
     <string name="widget_interval_3s">3 秒</string>
     <string name="widget_interval_5s">5 秒</string>
     <string name="widget_interval_10s">10 秒</string>
+    <string name="nodes_lan_qr_import">手机扫码传订阅</string>
+    <string name="nodes_lan_qr_title">手机扫码传订阅 / 节点</string>
+    <string name="nodes_lan_qr_tips">确保手机与当前设备在同一局域网（Wi-Fi），用手机扫下方二维码或在手机浏览器打开链接，粘贴订阅链接后发送即可自动导入：</string>
+    <string name="nodes_lan_qr_no_network">未检测到局域网 IP，请先连接 Wi-Fi 或有线网络</string>
 </resources>

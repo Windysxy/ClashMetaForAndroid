@@ -60,8 +60,8 @@ func TestBuiltinDefaultRulesParseAndMatch(t *testing.T) {
 		t.Fatalf("Parse default_rules.yaml: %v", err)
 	}
 
-	if len(cfg.Rules) != 536 {
-		t.Fatalf("expected 536 parsed rules, got %d", len(cfg.Rules))
+	if len(cfg.Rules) != 551 {
+		t.Fatalf("expected 551 parsed rules, got %d", len(cfg.Rules))
 	}
 
 	if _, ok := cfg.Proxies["PROXY"]; !ok {
@@ -81,7 +81,12 @@ func TestBuiltinDefaultRulesParseAndMatch(t *testing.T) {
 		{"Private LAN IPv4", "", "192.168.1.1", "DIRECT"},
 		{"Private LAN IPv6", "", "fe80::1", "DIRECT"},
 		{"Apple Private Relay override", "mask.apple-relay.apple.com", "", "PROXY"},
+		{"Apple TV+ override", "tv.apple.com", "", "PROXY"},
+		{"Apple TV+ HLS stream override", "hls.itunes.apple.com", "", "PROXY"},
 		{"Apple standard direct", "www.apple.com", "", "DIRECT"},
+		{"Sony China direct", "www.sony.com.cn", "", "DIRECT"},
+		{"Disney+ proxy", "www.disneyplus.com", "", "PROXY"},
+		{"Prime Video proxy", "www.primevideo.com", "", "PROXY"},
 		{"Apple IPv4 CIDR direct", "", "17.253.144.10", "DIRECT"},
 		{"Apple IPv6 CIDR direct", "", "2620:149:a44:200::1", "DIRECT"},
 		{"Microsoft Copilot override", "copilot.microsoft.com", "", "PROXY"},
@@ -151,8 +156,8 @@ rules:
 	if err != nil {
 		t.Fatalf("Parse with builtin rules: %v", err)
 	}
-	if len(cfg.Rules) != 536 {
-		t.Fatalf("expected 536 builtin rules applied, got %d", len(cfg.Rules))
+	if len(cfg.Rules) != 551 {
+		t.Fatalf("expected 551 builtin rules applied, got %d", len(cfg.Rules))
 	}
 	if _, ok := cfg.Proxies["PROXY"]; !ok {
 		t.Fatalf("expected auto-created PROXY group")

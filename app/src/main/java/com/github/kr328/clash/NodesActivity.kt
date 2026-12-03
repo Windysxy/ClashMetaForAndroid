@@ -6,6 +6,7 @@ import com.github.kr328.clash.design.ui.ToastDuration
 import com.github.kr328.clash.remote.FilesClient
 import com.github.kr328.clash.service.model.Profile
 import com.github.kr328.clash.service.model.ProxyNode
+import com.github.kr328.clash.service.node.LanImportServer
 import com.github.kr328.clash.service.node.NodeConfigManager
 import com.github.kr328.clash.service.node.ProxyNodeUriParser
 import com.github.kr328.clash.service.node.ProxySubscriptionFetcher
@@ -29,6 +30,62 @@ class NodesActivity : BaseActivity<NodesDesign>() {
         var subscriptionUrls = loadSubscriptionUrls()
         var selectedNodeId = resolveSelectedId(nodes, loadSelectedNodeId())
         design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
+
+        suspend fun importRawText(raw: String) {
+            val subUrls = ProxyNodeUriParser.extractSubscriptionUrls(raw)
+            val directNodes = withContext(Dispatchers.Default) {
+                ProxyNodeUriParser.parseBatch(raw)
+            }
+
+            var updatedNodes = nodes
+            var updatedSubs = subscriptionUrls
+            val previousSelectedName = nodes.firstOrNull { it.id == selectedNodeId }?.name
+
+            if (subUrls.isNotEmpty()) {
+                val fetchResult = runCatching {
+                    design.withProgressDialog(getString(DesignR.string.nodes_fetching_subscription)) {
+                        withContext(Dispatchers.IO) {
+                            var accNodes = updatedNodes
+                            val accSubs = updatedSubs.toMutableList()
+                            for (url in subUrls) {
+                                val fetched = ProxySubscriptionFetcher.fetchNodes(url)
+                                accNodes = NodeConfigManager.mergeSubscriptionNodes(accNodes, url, fetched)
+                                if (url !in accSubs) accSubs.add(url)
+                            }
+                            accNodes to accSubs.toList()
+                        }
+                    }
+                }
+                if (fetchResult.isFailure) {
+                    val err = fetchResult.exceptionOrNull()
+                    design.showErrorDialog(err?.message ?: err.toString())
+                    return
+                }
+                val (n, s) = fetchResult.getOrThrow()
+                updatedNodes = n
+                updatedSubs = s
+            }
+
+            if (directNodes.isNotEmpty()) {
+                updatedNodes = updatedNodes + directNodes
+            }
+
+            if (subUrls.isEmpty() && directNodes.isEmpty()) {
+                design.showToast(DesignR.string.nodes_import_none, ToastDuration.Short)
+                return
+            }
+
+            val preservedId = updatedNodes.firstOrNull { it.id == selectedNodeId }?.id
+                ?: previousSelectedName?.let { prev -> updatedNodes.firstOrNull { it.name == prev }?.id }
+                ?: updatedNodes.firstOrNull()?.id
+
+            if (applyAndSave(design, updatedNodes, preservedId, updatedSubs)) {
+                nodes = updatedNodes
+                subscriptionUrls = updatedSubs
+                selectedNodeId = resolveSelectedId(nodes, preservedId)
+                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
+            }
+        }
 
         while (isActive) {
             select<Unit> {
@@ -62,58 +119,21 @@ class NodesActivity : BaseActivity<NodesDesign>() {
                         }
                         NodesDesign.Request.ImportUri -> {
                             val raw = design.showImportUriDialog() ?: return@onReceive
-                            val subUrls = ProxyNodeUriParser.extractSubscriptionUrls(raw)
-                            val directNodes = withContext(Dispatchers.Default) {
-                                ProxyNodeUriParser.parseBatch(raw)
-                            }
-
-                            var updatedNodes = nodes
-                            var updatedSubs = subscriptionUrls
-                            val previousSelectedName = nodes.firstOrNull { it.id == selectedNodeId }?.name
-
-                            if (subUrls.isNotEmpty()) {
-                                val fetchResult = runCatching {
-                                    design.withProgressDialog(getString(DesignR.string.nodes_fetching_subscription)) {
-                                        withContext(Dispatchers.IO) {
-                                            var accNodes = updatedNodes
-                                            val accSubs = updatedSubs.toMutableList()
-                                            for (url in subUrls) {
-                                                val fetched = ProxySubscriptionFetcher.fetchNodes(url)
-                                                accNodes = NodeConfigManager.mergeSubscriptionNodes(accNodes, url, fetched)
-                                                if (url !in accSubs) accSubs.add(url)
-                                            }
-                                            accNodes to accSubs.toList()
-                                        }
-                                    }
-                                }
-                                if (fetchResult.isFailure) {
-                                    val err = fetchResult.exceptionOrNull()
-                                    design.showErrorDialog(err?.message ?: err.toString())
-                                    return@onReceive
-                                }
-                                val (n, s) = fetchResult.getOrThrow()
-                                updatedNodes = n
-                                updatedSubs = s
-                            }
-
-                            if (directNodes.isNotEmpty()) {
-                                updatedNodes = updatedNodes + directNodes
-                            }
-
-                            if (subUrls.isEmpty() && directNodes.isEmpty()) {
-                                design.showToast(DesignR.string.nodes_import_none, ToastDuration.Short)
+                            importRawText(raw)
+                        }
+                        NodesDesign.Request.ImportFromLanQr -> {
+                            val server = withContext(Dispatchers.IO) { LanImportServer.start() }
+                            if (server == null) {
+                                design.showToast(DesignR.string.nodes_lan_qr_no_network, ToastDuration.Long)
                                 return@onReceive
                             }
-
-                            val preservedId = updatedNodes.firstOrNull { it.id == selectedNodeId }?.id
-                                ?: previousSelectedName?.let { prev -> updatedNodes.firstOrNull { it.name == prev }?.id }
-                                ?: updatedNodes.firstOrNull()?.id
-
-                            if (applyAndSave(design, updatedNodes, preservedId, updatedSubs)) {
-                                nodes = updatedNodes
-                                subscriptionUrls = updatedSubs
-                                selectedNodeId = resolveSelectedId(nodes, preservedId)
-                                design.patchNodes(nodes, selectedNodeId, subscriptionUrls.isNotEmpty())
+                            val raw = try {
+                                design.showLanQrImportDialog(server.url, server.received)
+                            } finally {
+                                withContext(Dispatchers.IO) { server.close() }
+                            }
+                            if (!raw.isNullOrBlank()) {
+                                importRawText(raw)
                             }
                         }
                         NodesDesign.Request.SyncSubscriptions -> {

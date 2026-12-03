@@ -25,7 +25,7 @@
         android:clickable="true"
         android:elevation="5dp"
         android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
+        android:foreground="@drawable/bg_tv_card_focus"
         android:minHeight="@dimen/item_min_height"
         android:onClick="@{clicked}">
 
@@ -89,7 +89,7 @@
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
-            android:background="?attr/selectableItemBackground"
+            android:background="@drawable/bg_tv_focus_highlight"
             android:clickable="true"
             android:focusable="true"
             android:onClick="@{menu}">

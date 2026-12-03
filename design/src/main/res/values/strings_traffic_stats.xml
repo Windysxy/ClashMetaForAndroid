@@ -47,4 +47,8 @@
     <string name="widget_interval_3s">3 seconds</string>
     <string name="widget_interval_5s">5 seconds</string>
     <string name="widget_interval_10s">10 seconds</string>
+    <string name="nodes_lan_qr_import">Scan QR to Import (Phone → TV)</string>
+    <string name="nodes_lan_qr_title">Scan QR Code with Phone</string>
+    <string name="nodes_lan_qr_tips">Make sure your phone and TV are on the same Wi-Fi, scan the QR code or open the URL below in your phone browser to send a subscription or node link:</string>
+    <string name="nodes_lan_qr_no_network">No LAN IP detected. Please connect to Wi-Fi or Ethernet first.</string>
 </resources>

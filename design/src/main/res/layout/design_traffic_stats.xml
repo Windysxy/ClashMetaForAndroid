@@ -26,6 +26,9 @@
         <variable
             name="summaryDetail"
             type="String" />
+        <variable
+            name="showFloatingToggle"
+            type="boolean" />
 
         <import type="android.view.View" />
     </data>
@@ -68,13 +71,14 @@
                         android:layout_centerVertical="true"
                         android:layout_marginStart="@dimen/item_tailing_margin"
                         android:layout_toStartOf="@id/refresh_view"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/bg_tv_focus_highlight"
                         android:clickable="true"
                         android:contentDescription="@string/floating_traffic_window_title"
                         android:focusable="true"
                         android:onClick="@{() -> self.requestToggleFloatingWindow()}"
                         android:padding="@dimen/toolbar_image_action_padding"
-                        android:src="@drawable/ic_baseline_picture_in_picture" />
+                        android:src="@drawable/ic_baseline_picture_in_picture"
+                        android:visibility="@{showFloatingToggle ? View.VISIBLE : View.GONE}" />
 
                     <ImageView
                         android:id="@+id/refresh_view"
@@ -83,7 +87,7 @@
                         android:layout_centerVertical="true"
                         android:layout_marginStart="@dimen/item_tailing_margin"
                         android:layout_toStartOf="@id/clear_view"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/bg_tv_focus_highlight"
                         android:clickable="true"
                         android:contentDescription="@string/traffic_refresh"
                         android:focusable="true"
@@ -98,7 +102,7 @@
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
                         android:layout_marginStart="@dimen/item_tailing_margin"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:background="@drawable/bg_tv_focus_highlight"
                         android:clickable="true"
                         android:contentDescription="@string/traffic_clear"
                         android:focusable="true"
@@ -186,7 +190,7 @@
                     android:id="@+id/btn_prev_period"
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_tv_focus_highlight"
                     android:clickable="true"
                     android:contentDescription="@string/traffic_period_prev"
                     android:focusable="true"
@@ -209,7 +213,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:alpha="@{canGoNext ? 1.0f : 0.3f}"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@drawable/bg_tv_focus_highlight"
                     android:clickable="@{canGoNext}"
                     android:contentDescription="@string/traffic_period_next"
                     android:enabled="@{canGoNext}"

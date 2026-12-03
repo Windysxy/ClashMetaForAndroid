@@ -2,13 +2,18 @@ package com.github.kr328.clash.design
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Typeface
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -24,6 +29,10 @@ import com.github.kr328.clash.design.util.patchDataSet
 import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.model.ProxyNode
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -34,6 +43,7 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
     sealed class Request {
         object Add : Request()
         object ImportUri : Request()
+        object ImportFromLanQr : Request()
         object SyncSubscriptions : Request()
         object PreviewYaml : Request()
         data class Select(val node: ProxyNode) : Request()
@@ -81,6 +91,10 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
 
     fun requestImportUri() {
         requests.trySend(Request.ImportUri)
+    }
+
+    fun requestLanQrImport() {
+        requests.trySend(Request.ImportFromLanQr)
     }
 
     fun requestSyncSubscriptions() {
@@ -162,6 +176,112 @@ class NodesDesign(context: Context) : Design<NodesDesign.Request>(context) {
             cont.invokeOnCancellation { dialog.dismiss() }
         }
     }
+
+    suspend fun showLanQrImportDialog(
+        url: String,
+        received: CompletableDeferred<String>,
+    ): String? {
+        val qrBitmap = withContext(Dispatchers.Default) {
+            generateQrBitmap(url, 520)
+        }
+        return withContext(Dispatchers.Main) {
+            suspendCancellableCoroutine { cont ->
+                val dp = context.resources.displayMetrics.density
+                val container = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding((24 * dp).toInt(), (16 * dp).toInt(), (24 * dp).toInt(), (8 * dp).toInt())
+                }
+
+                val tipsView = TextView(context).apply {
+                    text = context.getString(R.string.nodes_lan_qr_tips)
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setPadding(0, 0, 0, (14 * dp).toInt())
+                }
+                container.addView(tipsView)
+
+                if (qrBitmap != null) {
+                    val qrSizePx = (220 * dp).toInt()
+                    val qrFrame = FrameLayout(context).apply {
+                        setBackgroundColor(Color.WHITE)
+                        val pad = (10 * dp).toInt()
+                        setPadding(pad, pad, pad, pad)
+                    }
+                    val imageView = ImageView(context).apply {
+                        setImageBitmap(qrBitmap)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        layoutParams = FrameLayout.LayoutParams(qrSizePx, qrSizePx)
+                    }
+                    qrFrame.addView(imageView)
+                    container.addView(
+                        qrFrame,
+                        LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                        ),
+                    )
+                }
+
+                val urlView = TextView(context).apply {
+                    text = url
+                    typeface = Typeface.MONOSPACE
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextIsSelectable(true)
+                    setPadding(0, (14 * dp).toInt(), 0, (4 * dp).toInt())
+                }
+                container.addView(urlView)
+
+                val dialog = MaterialAlertDialogBuilder(context)
+                    .setTitle(R.string.nodes_lan_qr_title)
+                    .setView(container)
+                    .setNegativeButton(R.string.cancel) { _, _ ->
+                        if (cont.isActive) cont.resume(null)
+                    }
+                    .setOnDismissListener {
+                        if (cont.isActive) cont.resume(null)
+                    }
+                    .create()
+
+                val completionHandle = received.invokeOnCompletion { err ->
+                    if (err == null && received.isCompleted) {
+                        val payload = runCatching { received.getCompleted() }.getOrNull()
+                        dialog.window?.decorView?.post {
+                            if (cont.isActive) cont.resume(payload)
+                            runCatching { dialog.dismiss() }
+                        } ?: run {
+                            if (cont.isActive) cont.resume(payload)
+                        }
+                    }
+                }
+
+                dialog.show()
+                cont.invokeOnCancellation {
+                    completionHandle.dispose()
+                    runCatching { dialog.dismiss() }
+                }
+            }
+        }
+    }
+
+    private fun generateQrBitmap(content: String, sizePx: Int): Bitmap? = runCatching {
+        val hints = mapOf(
+            EncodeHintType.MARGIN to 1,
+            EncodeHintType.CHARACTER_SET to "UTF-8",
+        )
+        val bitMatrix = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
+        val pixels = IntArray(sizePx * sizePx)
+        for (y in 0 until sizePx) {
+            val offset = y * sizePx
+            for (x in 0 until sizePx) {
+                pixels[offset + x] = if (bitMatrix[x, y]) Color.BLACK else Color.WHITE
+            }
+        }
+        Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply {
+            setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
+        }
+    }.getOrNull()
 
     suspend fun showNodeEditor(existing: ProxyNode?): ProxyNode? = withContext(Dispatchers.Main) {
         suspendCancellableCoroutine { cont ->

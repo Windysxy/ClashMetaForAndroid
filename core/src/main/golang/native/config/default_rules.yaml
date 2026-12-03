@@ -120,6 +120,11 @@ rules:
   - DOMAIN-SUFFIX,apple-relay.cloudflare.com,PROXY
   - DOMAIN-SUFFIX,apple-relay.fastly-edge.com,PROXY
   - DOMAIN-SUFFIX,apple-relay.mask.apple-dns.net,PROXY
+  - DOMAIN-SUFFIX,tv.apple.com,PROXY
+  - DOMAIN,hls.itunes.apple.com,PROXY
+  - DOMAIN,hls-amt.itunes.apple.com,PROXY
+  - DOMAIN,play-edge.itunes.apple.com,PROXY
+  - DOMAIN,uts-api.itunes.apple.com,PROXY
   - DOMAIN,cn.bing.com,DIRECT
   - DOMAIN,copilot.microsoft.com,PROXY
   - DOMAIN,copilot.bing.com,PROXY
@@ -386,6 +391,7 @@ rules:
   - DOMAIN-SUFFIX,sohu-inc.com,DIRECT
   - DOMAIN-SUFFIX,sohu.com,DIRECT
   - DOMAIN-SUFFIX,sohucs.com,DIRECT
+  - DOMAIN-SUFFIX,sony.com.cn,DIRECT
   - DOMAIN-SUFFIX,sspai.com,DIRECT
   - DOMAIN-SUFFIX,tianyancha.com,DIRECT
   - DOMAIN-SUFFIX,vivo.com,DIRECT
@@ -585,11 +591,13 @@ rules:
   - DOMAIN-SUFFIX,wikimedia.org,PROXY
   - DOMAIN-SUFFIX,wikipedia.org,PROXY
   # ==================== Media / News / Common Overseas CDNs (Proxy) ====================
+  - DOMAIN-SUFFIX,aiv-cdn.net,PROXY
   - DOMAIN-SUFFIX,akamai.net,PROXY
   - DOMAIN-SUFFIX,akamaihd.net,PROXY
   - DOMAIN-SUFFIX,amazon.com,PROXY
   - DOMAIN-SUFFIX,amazonaws.com,PROXY
   - DOMAIN-SUFFIX,archive.org,PROXY
+  - DOMAIN-SUFFIX,bamgrid.com,PROXY
   - DOMAIN-SUFFIX,battle.net,PROXY
   - DOMAIN-SUFFIX,bbc.co.uk,PROXY
   - DOMAIN-SUFFIX,bbc.com,PROXY
@@ -598,17 +606,24 @@ rules:
   - DOMAIN-SUFFIX,cloudflare.com,PROXY
   - DOMAIN-SUFFIX,cloudfront.net,PROXY
   - DOMAIN-SUFFIX,cnn.com,PROXY
+  - DOMAIN-SUFFIX,disneyplus.com,PROXY
+  - DOMAIN-SUFFIX,dssott.com,PROXY
   - DOMAIN-SUFFIX,economist.com,PROXY
   - DOMAIN-SUFFIX,fast.com,PROXY
   - DOMAIN-SUFFIX,fastly.net,PROXY
   - DOMAIN-SUFFIX,flickr.com,PROXY
+  - DOMAIN-SUFFIX,hbomax.com,PROXY
+  - DOMAIN-SUFFIX,hulu.com,PROXY
   - DOMAIN-SUFFIX,imgur.com,PROXY
+  - DOMAIN-SUFFIX,max.com,PROXY
   - DOMAIN-SUFFIX,netflix.com,PROXY
   - DOMAIN-SUFFIX,nflxext.com,PROXY
+  - DOMAIN-SUFFIX,nflximg.com,PROXY
   - DOMAIN-SUFFIX,nflximg.net,PROXY
   - DOMAIN-SUFFIX,nflxso.net,PROXY
   - DOMAIN-SUFFIX,nflxvideo.net,PROXY
   - DOMAIN-SUFFIX,nytimes.com,PROXY
+  - DOMAIN-SUFFIX,primevideo.com,PROXY
   - DOMAIN-SUFFIX,reuters.com,PROXY
   - DOMAIN-SUFFIX,scdn.co,PROXY
   - DOMAIN-SUFFIX,sndcdn.com,PROXY
