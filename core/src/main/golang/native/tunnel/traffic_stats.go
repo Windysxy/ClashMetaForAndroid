@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -15,9 +16,12 @@ import (
 	N "github.com/metacubex/mihomo/common/net"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/constant/provider"
+	T "github.com/metacubex/mihomo/tunnel"
 )
 
 type countedCtxKey struct{}
+
+const maxBufferedDomainKeys = 2000
 
 type SplitTrafficSnapshot struct {
 	ProxyUpNow      int64 `json:"proxyUpNow"`
@@ -31,14 +35,24 @@ type SplitTrafficSnapshot struct {
 }
 
 type UidTrafficEntry struct {
-	Uid      int   `json:"uid"`
-	Upload   int64 `json:"upload"`
-	Download int64 `json:"download"`
+	Uid      int    `json:"uid"`
+	Host     string `json:"host"`
+	Rule     string `json:"rule"`
+	Node     string `json:"node"`
+	Upload   int64  `json:"upload"`
+	Download int64  `json:"download"`
 }
 
-type uidCounter struct {
+type uidDomainKey struct {
+	uid  int
+	host string
+}
+
+type uidDomainCounter struct {
 	upload   int64
 	download int64
+	rule     string
+	node     string
 }
 
 type splitTrafficManager struct {
@@ -57,14 +71,14 @@ type splitTrafficManager struct {
 	directDownloadTotal atomic.Int64
 
 	uidMu    sync.Mutex
-	uidDelta map[int]*uidCounter
+	uidDelta map[uidDomainKey]*uidDomainCounter
 }
 
 var defaultSplitTraffic = newSplitTrafficManager()
 
 func newSplitTrafficManager() *splitTrafficManager {
 	m := &splitTrafficManager{
-		uidDelta: make(map[int]*uidCounter),
+		uidDelta: make(map[uidDomainKey]*uidDomainCounter),
 	}
 	go m.handle()
 	return m
@@ -96,7 +110,7 @@ func (m *splitTrafficManager) reset() {
 	m.directDownloadTotal.Store(0)
 
 	m.uidMu.Lock()
-	m.uidDelta = make(map[int]*uidCounter)
+	m.uidDelta = make(map[uidDomainKey]*uidDomainCounter)
 	m.uidMu.Unlock()
 }
 
@@ -116,7 +130,36 @@ func (m *splitTrafficManager) pushDirectDownload(n int64) {
 	m.directDownloadTotal.Add(n)
 }
 
-func (m *splitTrafficManager) pushProxyUpload(uid int, n int64) {
+func (m *splitTrafficManager) getOrCreateCounterLocked(uid int, host, rule, node string) *uidDomainCounter {
+	if host == "" {
+		host = "unknown"
+	}
+	key := uidDomainKey{uid: uid, host: host}
+	c, ok := m.uidDelta[key]
+	if !ok {
+		if len(m.uidDelta) >= maxBufferedDomainKeys {
+			key = uidDomainKey{uid: uid, host: "other"}
+			c, ok = m.uidDelta[key]
+		}
+		if !ok {
+			c = &uidDomainCounter{
+				rule: rule,
+				node: node,
+			}
+			m.uidDelta[key] = c
+			return c
+		}
+	}
+	if rule != "" {
+		c.rule = rule
+	}
+	if node != "" {
+		c.node = node
+	}
+	return c
+}
+
+func (m *splitTrafficManager) pushProxyUpload(uid int, host, rule, node string, n int64) {
 	if n <= 0 {
 		return
 	}
@@ -124,16 +167,12 @@ func (m *splitTrafficManager) pushProxyUpload(uid int, n int64) {
 	m.proxyUploadTotal.Add(n)
 
 	m.uidMu.Lock()
-	c, ok := m.uidDelta[uid]
-	if !ok {
-		c = &uidCounter{}
-		m.uidDelta[uid] = c
-	}
+	c := m.getOrCreateCounterLocked(uid, host, rule, node)
 	c.upload += n
 	m.uidMu.Unlock()
 }
 
-func (m *splitTrafficManager) pushProxyDownload(uid int, n int64) {
+func (m *splitTrafficManager) pushProxyDownload(uid int, host, rule, node string, n int64) {
 	if n <= 0 {
 		return
 	}
@@ -141,11 +180,7 @@ func (m *splitTrafficManager) pushProxyDownload(uid int, n int64) {
 	m.proxyDownloadTotal.Add(n)
 
 	m.uidMu.Lock()
-	c, ok := m.uidDelta[uid]
-	if !ok {
-		c = &uidCounter{}
-		m.uidDelta[uid] = c
-	}
+	c := m.getOrCreateCounterLocked(uid, host, rule, node)
 	c.download += n
 	m.uidMu.Unlock()
 }
@@ -178,7 +213,7 @@ func SnapshotSplitTraffic() SplitTrafficSnapshot {
 func DrainUidProxyTraffic() []UidTrafficEntry {
 	defaultSplitTraffic.uidMu.Lock()
 	old := defaultSplitTraffic.uidDelta
-	defaultSplitTraffic.uidDelta = make(map[int]*uidCounter)
+	defaultSplitTraffic.uidDelta = make(map[uidDomainKey]*uidDomainCounter)
 	defaultSplitTraffic.uidMu.Unlock()
 
 	if len(old) == 0 {
@@ -186,10 +221,13 @@ func DrainUidProxyTraffic() []UidTrafficEntry {
 	}
 
 	entries := make([]UidTrafficEntry, 0, len(old))
-	for uid, c := range old {
+	for key, c := range old {
 		if c.upload > 0 || c.download > 0 {
 			entries = append(entries, UidTrafficEntry{
-				Uid:      uid,
+				Uid:      key.uid,
+				Host:     key.host,
+				Rule:     c.rule,
+				Node:     c.node,
 				Upload:   c.upload,
 				Download: c.download,
 			})
@@ -216,6 +254,63 @@ func resolveProxyUid(metadata *C.Metadata) int {
 		return app.QuerySocketUid(metadata.RawSrcAddr, metadata.RawDstAddr)
 	}
 	return -1
+}
+
+func resolveProxyHost(metadata *C.Metadata) string {
+	if metadata == nil {
+		return "unknown"
+	}
+	host := strings.TrimSpace(metadata.RuleHost())
+	if host == "" {
+		host = strings.TrimSpace(metadata.Host)
+	}
+	if host != "" {
+		host = strings.ToLower(strings.TrimSuffix(host, "."))
+		if host != "" {
+			return host
+		}
+	}
+	if metadata.DstIP.IsValid() {
+		return metadata.DstIP.Unmap().String()
+	}
+	return "unknown"
+}
+
+func resolveProxyRule(metadata *C.Metadata) string {
+	if metadata == nil {
+		return ""
+	}
+	switch T.Mode() {
+	case T.Global:
+		return "GLOBAL"
+	case T.Direct:
+		return "DIRECT"
+	}
+	rules := T.Rules()
+	proxies := T.Proxies()
+	helper := C.RuleMatchHelper{}
+	for _, r := range rules {
+		if r == nil {
+			continue
+		}
+		matched, ada := r.Match(metadata, helper)
+		if !matched {
+			continue
+		}
+		if p, ok := proxies[ada]; ok && p != nil {
+			t := p.Type()
+			if t == C.Pass || t == C.PassRule {
+				continue
+			}
+		}
+		rt := r.RuleType().String()
+		payload := strings.TrimSpace(r.Payload())
+		if payload != "" {
+			return rt + "," + payload
+		}
+		return rt
+	}
+	return "Match"
 }
 
 func isLeafTrackableAdapter(t C.AdapterType) (trackable bool, isDirect bool) {
@@ -281,14 +376,21 @@ func (a *trafficCountingAdapter) DialContext(ctx context.Context, metadata *C.Me
 	}
 
 	uid := -1
+	var host, rule, node string
 	if !a.isDirect {
 		uid = resolveProxyUid(metadata)
+		host = resolveProxyHost(metadata)
+		rule = resolveProxyRule(metadata)
+		node = strings.TrimSpace(a.ProxyAdapter.Name())
 	}
 
 	return &trafficCountingConn{
 		Conn:     conn,
 		isDirect: a.isDirect,
 		uid:      uid,
+		host:     host,
+		rule:     rule,
+		node:     node,
 	}, nil
 }
 
@@ -304,14 +406,21 @@ func (a *trafficCountingAdapter) ListenPacketContext(ctx context.Context, metada
 	}
 
 	uid := -1
+	var host, rule, node string
 	if !a.isDirect {
 		uid = resolveProxyUid(metadata)
+		host = resolveProxyHost(metadata)
+		rule = resolveProxyRule(metadata)
+		node = strings.TrimSpace(a.ProxyAdapter.Name())
 	}
 
 	return &trafficCountingPacketConn{
 		PacketConn: pc,
 		isDirect:   a.isDirect,
 		uid:        uid,
+		host:       host,
+		rule:       rule,
+		node:       node,
 	}, nil
 }
 
@@ -319,6 +428,9 @@ type trafficCountingConn struct {
 	C.Conn
 	isDirect bool
 	uid      int
+	host     string
+	rule     string
+	node     string
 }
 
 func (c *trafficCountingConn) recordDownload(n int64) {
@@ -328,7 +440,7 @@ func (c *trafficCountingConn) recordDownload(n int64) {
 	if c.isDirect {
 		defaultSplitTraffic.pushDirectDownload(n)
 	} else {
-		defaultSplitTraffic.pushProxyDownload(c.uid, n)
+		defaultSplitTraffic.pushProxyDownload(c.uid, c.host, c.rule, c.node, n)
 	}
 }
 
@@ -339,7 +451,7 @@ func (c *trafficCountingConn) recordUpload(n int64) {
 	if c.isDirect {
 		defaultSplitTraffic.pushDirectUpload(n)
 	} else {
-		defaultSplitTraffic.pushProxyUpload(c.uid, n)
+		defaultSplitTraffic.pushProxyUpload(c.uid, c.host, c.rule, c.node, n)
 	}
 }
 
@@ -388,6 +500,9 @@ type trafficCountingPacketConn struct {
 	C.PacketConn
 	isDirect bool
 	uid      int
+	host     string
+	rule     string
+	node     string
 }
 
 func (pc *trafficCountingPacketConn) recordDownload(n int64) {
@@ -397,7 +512,7 @@ func (pc *trafficCountingPacketConn) recordDownload(n int64) {
 	if pc.isDirect {
 		defaultSplitTraffic.pushDirectDownload(n)
 	} else {
-		defaultSplitTraffic.pushProxyDownload(pc.uid, n)
+		defaultSplitTraffic.pushProxyDownload(pc.uid, pc.host, pc.rule, pc.node, n)
 	}
 }
 
@@ -408,7 +523,7 @@ func (pc *trafficCountingPacketConn) recordUpload(n int64) {
 	if pc.isDirect {
 		defaultSplitTraffic.pushDirectUpload(n)
 	} else {
-		defaultSplitTraffic.pushProxyUpload(pc.uid, n)
+		defaultSplitTraffic.pushProxyUpload(pc.uid, pc.host, pc.rule, pc.node, n)
 	}
 }
 

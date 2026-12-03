@@ -23,6 +23,9 @@ data class SplitTrafficSnapshot(
 @Serializable
 data class UidTrafficDelta(
     val uid: Int,
+    val host: String = "",
+    val rule: String = "",
+    val node: String = "",
     val upload: Long,
     val download: Long,
 )

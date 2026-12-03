@@ -8,6 +8,7 @@ import com.github.kr328.clash.service.clash.module.TrafficStatsModule
 import com.github.kr328.clash.service.data.Selection
 import com.github.kr328.clash.service.data.SelectionDao
 import com.github.kr328.clash.service.data.TrafficStatsDao
+import com.github.kr328.clash.service.model.AppDomainProxyTrafficRecord
 import com.github.kr328.clash.service.model.AppProxyTrafficRecord
 import com.github.kr328.clash.service.model.TrafficSessionRecord
 import com.github.kr328.clash.service.model.TrafficStatsCodec
@@ -82,6 +83,34 @@ class ClashManager(private val context: Context) : IClashManager,
         return TrafficStatsCodec.encodeAppTraffic(items)
     }
 
+    override fun queryAppDomainProxyTrafficJson(datePrefix: String, appKey: String): String {
+        TrafficStatsModule.flushActiveNow()
+        val items = TrafficStatsDao().queryAppDomainTrafficByPrefix(datePrefix, appKey).map {
+            AppDomainProxyTrafficRecord(
+                host = it.host,
+                rule = it.rule,
+                node = it.node,
+                upload = it.upload,
+                download = it.download,
+            )
+        }
+        return TrafficStatsCodec.encodeDomainTraffic(items)
+    }
+
+    override fun querySessionAppDomainTrafficJson(sessionId: Long, appKey: String): String {
+        TrafficStatsModule.flushActiveNow()
+        val items = TrafficStatsDao().querySessionAppDomainTraffic(sessionId, appKey).map {
+            AppDomainProxyTrafficRecord(
+                host = it.host,
+                rule = it.rule,
+                node = it.node,
+                upload = it.upload,
+                download = it.download,
+            )
+        }
+        return TrafficStatsCodec.encodeDomainTraffic(items)
+    }
+
     override fun queryTodayProxyTrafficTotal(): Long {
         TrafficStatsModule.flushActiveNow()
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -90,6 +119,8 @@ class ClashManager(private val context: Context) : IClashManager,
 
     override fun clearTrafficStats() {
         val dao = TrafficStatsDao()
+        dao.clearInactiveSessionAppDomainTraffic()
+        dao.clearAppDomainDailyTraffic()
         dao.clearInactiveSessionAppTraffic()
         dao.clearInactiveSessions()
         dao.clearAppDailyTraffic()

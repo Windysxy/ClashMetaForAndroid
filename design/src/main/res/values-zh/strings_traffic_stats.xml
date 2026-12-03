@@ -51,4 +51,12 @@
     <string name="nodes_lan_qr_title">手机扫码传订阅 / 节点</string>
     <string name="nodes_lan_qr_tips">确保手机与当前设备在同一局域网（Wi-Fi），用手机扫下方二维码或在手机浏览器打开链接，粘贴订阅链接后发送即可自动导入：</string>
     <string name="nodes_lan_qr_no_network">未检测到局域网 IP，请先连接 Wi-Fi 或有线网络</string>
+    <string name="traffic_domain_group_root">主域名汇总</string>
+    <string name="traffic_domain_group_full">完整域名</string>
+    <string name="traffic_domain_copy_hint">点击域名可复制</string>
+    <string name="format_traffic_domain_copied">已复制域名：%1$s</string>
+    <string name="format_traffic_domain_subdomains">%1$d 子域</string>
+    <string name="format_traffic_domain_header_summary">%1$s · 代理 %2$s（↑ %3$s · ↓ %4$s）</string>
+    <string name="traffic_domain_empty">暂无该应用的域名代理流量记录</string>
+    <string name="traffic_domain_session_scope">本次会话</string>
 </resources>

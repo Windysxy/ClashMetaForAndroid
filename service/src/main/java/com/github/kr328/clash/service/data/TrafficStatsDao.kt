@@ -13,6 +13,14 @@ data class AppProxyTrafficAggregate(
     val download: Long,
 )
 
+data class AppDomainProxyTrafficAggregate(
+    val host: String,
+    val rule: String,
+    val node: String,
+    val upload: Long,
+    val download: Long,
+)
+
 @Dao
 interface TrafficStatsDao {
     @Insert
@@ -186,6 +194,173 @@ interface TrafficStatsDao {
         """
     )
     fun querySessionAppTraffic(sessionId: Long): List<AppProxyTrafficAggregate>
+
+    @Query("SELECT * FROM app_domain_proxy_traffic_daily WHERE date_key = :dateKey AND app_key = :appKey AND host = :host LIMIT 1")
+    fun findDailyDomain(dateKey: String, appKey: String, host: String): AppDomainProxyTrafficDaily?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertDailyDomain(entry: AppDomainProxyTrafficDaily)
+
+    @Query(
+        """
+        UPDATE app_domain_proxy_traffic_daily
+        SET rule = CASE WHEN :rule != '' THEN :rule ELSE rule END,
+            node = CASE WHEN :node != '' THEN :node ELSE node END,
+            upload = upload + :uploadDelta,
+            download = download + :downloadDelta
+        WHERE date_key = :dateKey AND app_key = :appKey AND host = :host
+        """
+    )
+    fun addDailyDomainDelta(
+        dateKey: String,
+        appKey: String,
+        host: String,
+        rule: String,
+        node: String,
+        uploadDelta: Long,
+        downloadDelta: Long,
+    )
+
+    @Transaction
+    fun accumulateAppDomainTraffic(
+        dateKey: String,
+        appKey: String,
+        host: String,
+        rule: String,
+        node: String,
+        uploadDelta: Long,
+        downloadDelta: Long,
+    ) {
+        if (host.isBlank() || (uploadDelta <= 0L && downloadDelta <= 0L)) return
+        val existing = findDailyDomain(dateKey, appKey, host)
+        if (existing == null) {
+            insertDailyDomain(
+                AppDomainProxyTrafficDaily(
+                    dateKey = dateKey,
+                    appKey = appKey,
+                    host = host,
+                    rule = rule,
+                    node = node,
+                    upload = uploadDelta.coerceAtLeast(0L),
+                    download = downloadDelta.coerceAtLeast(0L),
+                )
+            )
+        } else {
+            addDailyDomainDelta(
+                dateKey = dateKey,
+                appKey = appKey,
+                host = host,
+                rule = rule,
+                node = node,
+                uploadDelta = uploadDelta.coerceAtLeast(0L),
+                downloadDelta = downloadDelta.coerceAtLeast(0L),
+            )
+        }
+    }
+
+    @Query(
+        """
+        SELECT host AS host,
+               MAX(rule) AS rule,
+               MAX(node) AS node,
+               SUM(upload) AS upload,
+               SUM(download) AS download
+        FROM app_domain_proxy_traffic_daily
+        WHERE date_key LIKE :datePrefix AND app_key = :appKey
+        GROUP BY host
+        HAVING (SUM(upload) + SUM(download)) > 0
+        ORDER BY (SUM(upload) + SUM(download)) DESC
+        LIMIT 300
+        """
+    )
+    fun queryAppDomainTrafficByPrefix(datePrefix: String, appKey: String): List<AppDomainProxyTrafficAggregate>
+
+    @Query("SELECT * FROM session_app_domain_proxy_traffic WHERE session_id = :sessionId AND app_key = :appKey AND host = :host LIMIT 1")
+    fun findSessionAppDomain(sessionId: Long, appKey: String, host: String): SessionAppDomainProxyTraffic?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertSessionAppDomain(entry: SessionAppDomainProxyTraffic)
+
+    @Query(
+        """
+        UPDATE session_app_domain_proxy_traffic
+        SET rule = CASE WHEN :rule != '' THEN :rule ELSE rule END,
+            node = CASE WHEN :node != '' THEN :node ELSE node END,
+            upload = upload + :uploadDelta,
+            download = download + :downloadDelta
+        WHERE session_id = :sessionId AND app_key = :appKey AND host = :host
+        """
+    )
+    fun addSessionAppDomainDelta(
+        sessionId: Long,
+        appKey: String,
+        host: String,
+        rule: String,
+        node: String,
+        uploadDelta: Long,
+        downloadDelta: Long,
+    )
+
+    @Transaction
+    fun accumulateSessionAppDomainTraffic(
+        sessionId: Long,
+        appKey: String,
+        host: String,
+        rule: String,
+        node: String,
+        uploadDelta: Long,
+        downloadDelta: Long,
+    ) {
+        if (sessionId <= 0L || host.isBlank() || (uploadDelta <= 0L && downloadDelta <= 0L)) return
+        val existing = findSessionAppDomain(sessionId, appKey, host)
+        if (existing == null) {
+            insertSessionAppDomain(
+                SessionAppDomainProxyTraffic(
+                    sessionId = sessionId,
+                    appKey = appKey,
+                    host = host,
+                    rule = rule,
+                    node = node,
+                    upload = uploadDelta.coerceAtLeast(0L),
+                    download = downloadDelta.coerceAtLeast(0L),
+                )
+            )
+        } else {
+            addSessionAppDomainDelta(
+                sessionId = sessionId,
+                appKey = appKey,
+                host = host,
+                rule = rule,
+                node = node,
+                uploadDelta = uploadDelta.coerceAtLeast(0L),
+                downloadDelta = downloadDelta.coerceAtLeast(0L),
+            )
+        }
+    }
+
+    @Query(
+        """
+        SELECT host AS host,
+               rule AS rule,
+               node AS node,
+               upload AS upload,
+               download AS download
+        FROM session_app_domain_proxy_traffic
+        WHERE session_id = :sessionId AND app_key = :appKey AND (upload + download) > 0
+        ORDER BY (upload + download) DESC
+        LIMIT 300
+        """
+    )
+    fun querySessionAppDomainTraffic(sessionId: Long, appKey: String): List<AppDomainProxyTrafficAggregate>
+
+    @Query("DELETE FROM app_domain_proxy_traffic_daily WHERE date_key < :cutoffDateKey")
+    fun pruneAppDomainDailyTrafficBefore(cutoffDateKey: String)
+
+    @Query("DELETE FROM session_app_domain_proxy_traffic WHERE session_id NOT IN (SELECT id FROM traffic_sessions WHERE active = 1)")
+    fun clearInactiveSessionAppDomainTraffic()
+
+    @Query("DELETE FROM app_domain_proxy_traffic_daily")
+    fun clearAppDomainDailyTraffic()
 
     @Query("DELETE FROM session_app_proxy_traffic WHERE session_id NOT IN (SELECT id FROM traffic_sessions WHERE active = 1)")
     fun clearInactiveSessionAppTraffic()

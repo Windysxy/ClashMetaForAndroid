@@ -20,12 +20,20 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class TrafficStatsModule(service: Service) : Module<Unit>(service) {
+    private data class DomainAccum(
+        var rule: String,
+        var node: String,
+        var upload: Long,
+        var download: Long,
+    )
+
     private val flushLock = Any()
     private val uidCache = ConcurrentHashMap<Int, Pair<String, String>>()
 
@@ -56,6 +64,13 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
     private fun todayDateKey(): String {
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         return fmt.format(Date())
+    }
+
+    private fun domainRetentionCutoffDateKey(): String {
+        val cal = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, -DOMAIN_RETENTION_DAYS)
+        }
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
     }
 
     private fun classifyUid(uid: Int): Pair<String, String> {
@@ -102,6 +117,7 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
         synchronized(flushLock) {
             if (sessionId > 0L || finished) return
             val dao = TrafficStatsDao()
+            runCatching { dao.pruneAppDomainDailyTrafficBefore(domainRetentionCutoffDateKey()) }
             dao.markAllSessionsInactive()
             val now = System.currentTimeMillis()
             currentProfileLabel = resolveSessionLabel()
@@ -142,6 +158,7 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
                 if (uidDeltas.isNotEmpty()) {
                     val dateKey = todayDateKey()
                     val grouped = HashMap<String, Triple<String, Long, Long>>()
+                    val groupedDomains = HashMap<Pair<String, String>, DomainAccum>()
                     for (entry in uidDeltas) {
                         if (entry.upload <= 0L && entry.download <= 0L) continue
                         val (appKey, appLabel) = classifyUid(entry.uid)
@@ -154,6 +171,24 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
                                 prev.second + entry.upload,
                                 prev.third + entry.download
                             )
+                        }
+                        val host = entry.host.trim()
+                        if (host.isNotEmpty()) {
+                            val dKey = appKey to host
+                            val dPrev = groupedDomains[dKey]
+                            if (dPrev == null) {
+                                groupedDomains[dKey] = DomainAccum(
+                                    rule = entry.rule,
+                                    node = entry.node,
+                                    upload = entry.upload,
+                                    download = entry.download,
+                                )
+                            } else {
+                                if (entry.rule.isNotBlank()) dPrev.rule = entry.rule
+                                if (entry.node.isNotBlank()) dPrev.node = entry.node
+                                dPrev.upload += entry.upload
+                                dPrev.download += entry.download
+                            }
                         }
                     }
                     for ((appKey, triple) in grouped) {
@@ -170,6 +205,26 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
                             appLabel = triple.first,
                             uploadDelta = triple.second,
                             downloadDelta = triple.third,
+                        )
+                    }
+                    for ((dKey, accum) in groupedDomains) {
+                        dao.accumulateAppDomainTraffic(
+                            dateKey = dateKey,
+                            appKey = dKey.first,
+                            host = dKey.second,
+                            rule = accum.rule,
+                            node = accum.node,
+                            uploadDelta = accum.upload,
+                            downloadDelta = accum.download,
+                        )
+                        dao.accumulateSessionAppDomainTraffic(
+                            sessionId = sessionId,
+                            appKey = dKey.first,
+                            host = dKey.second,
+                            rule = accum.rule,
+                            node = accum.node,
+                            uploadDelta = accum.upload,
+                            downloadDelta = accum.download,
                         )
                     }
                 }
@@ -247,6 +302,7 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
     companion object {
         private const val LABEL_SYSTEM = "系统服务"
         private const val LABEL_UNKNOWN = "未知来源"
+        private const val DOMAIN_RETENTION_DAYS = 90
 
         @Volatile
         private var activeInstance: TrafficStatsModule? = null

@@ -10,6 +10,7 @@ import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.design.R as DesignR
 import com.github.kr328.clash.design.TrafficStatsDesign
 import com.github.kr328.clash.design.ui.ToastDuration
+import com.github.kr328.clash.service.model.AppProxyTrafficRecord
 import com.github.kr328.clash.service.model.TrafficSessionRecord
 import com.github.kr328.clash.service.model.TrafficStatsCodec
 import com.github.kr328.clash.service.store.ServiceStore
@@ -46,6 +47,7 @@ class TrafficStatsActivity : BaseActivity<TrafficStatsDesign>() {
         var currentPeriod = TrafficStatsDesign.Period.Day
         var anchor = Calendar.getInstance()
         var activeDetailHandle: TrafficStatsDesign.SessionDetailHandle? = null
+        var activeDomainHandle: TrafficStatsDesign.DomainDetailHandle? = null
 
         suspend fun syncFloatingToggleUi() {
             val enabled = srvStore.floatingTrafficWindow && hasOverlayPermission()
@@ -79,7 +81,60 @@ class TrafficStatsActivity : BaseActivity<TrafficStatsDesign>() {
                 }
             }
 
+            val domainHandle = activeDomainHandle
+            if (domainHandle != null && domainHandle.isShowing) {
+                val sid = domainHandle.sessionId
+                val (scopeLabel, domainsJson) = if (sid != null) {
+                    val matchedSession = sessionItems.firstOrNull { it.id == sid }
+                    val sLabel = if (matchedSession == null || matchedSession.active) {
+                        getString(DesignR.string.traffic_domain_session_scope)
+                    } else {
+                        SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(java.util.Date(matchedSession.startedAt))
+                    }
+                    sLabel to withClash { querySessionAppDomainTrafficJson(sid, domainHandle.appKey) }
+                } else {
+                    label to withClash { queryAppDomainProxyTrafficJson(prefix, domainHandle.appKey) }
+                }
+                val domainItems = TrafficStatsCodec.decodeDomainTraffic(domainsJson)
+                withContext(Dispatchers.Main) {
+                    domainHandle.update(scopeLabel, domainItems)
+                }
+            }
+
             return sessionItems
+        }
+
+        suspend fun openAppDomainDetail(app: AppProxyTrafficRecord) {
+            activeDomainHandle?.dismiss()
+            val (label, prefix, _) = buildPeriodQuery(currentPeriod, anchor)
+            val domainsJson = withClash { queryAppDomainProxyTrafficJson(prefix, app.appKey) }
+            val domainItems = TrafficStatsCodec.decodeDomainTraffic(domainsJson)
+            activeDomainHandle = design.showAppDomainDetail(
+                app = app,
+                scopeLabel = label,
+                sessionId = null,
+                domainItems = domainItems,
+            )
+        }
+
+        suspend fun openSessionAppDomainDetail(
+            session: TrafficSessionRecord,
+            app: AppProxyTrafficRecord,
+        ) {
+            activeDomainHandle?.dismiss()
+            val domainsJson = withClash { querySessionAppDomainTrafficJson(session.id, app.appKey) }
+            val domainItems = TrafficStatsCodec.decodeDomainTraffic(domainsJson)
+            val sLabel = if (session.active) {
+                getString(DesignR.string.traffic_domain_session_scope)
+            } else {
+                SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(java.util.Date(session.startedAt))
+            }
+            activeDomainHandle = design.showAppDomainDetail(
+                app = app,
+                scopeLabel = sLabel,
+                sessionId = session.id,
+                domainItems = domainItems,
+            )
         }
 
         suspend fun openSessionDetail(session: TrafficSessionRecord) {
@@ -152,6 +207,12 @@ class TrafficStatsActivity : BaseActivity<TrafficStatsDesign>() {
                         }
                         is TrafficStatsDesign.Request.OpenSessionDetail -> {
                             openSessionDetail(req.session)
+                        }
+                        is TrafficStatsDesign.Request.OpenAppDomainDetail -> {
+                            openAppDomainDetail(req.app)
+                        }
+                        is TrafficStatsDesign.Request.OpenSessionAppDomainDetail -> {
+                            openSessionAppDomainDetail(req.session, req.app)
                         }
                         TrafficStatsDesign.Request.ToggleFloatingWindow -> {
                             val currentlyEnabled = srvStore.floatingTrafficWindow && hasOverlayPermission()

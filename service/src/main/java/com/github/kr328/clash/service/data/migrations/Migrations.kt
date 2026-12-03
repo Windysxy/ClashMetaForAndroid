@@ -68,10 +68,50 @@ private val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+private val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `app_domain_proxy_traffic_daily` (
+                `date_key` TEXT NOT NULL,
+                `app_key` TEXT NOT NULL,
+                `host` TEXT NOT NULL,
+                `rule` TEXT NOT NULL,
+                `node` TEXT NOT NULL,
+                `upload` INTEGER NOT NULL,
+                `download` INTEGER NOT NULL,
+                PRIMARY KEY(`date_key`, `app_key`, `host`)
+            )
+            """.trimIndent()
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_app_domain_proxy_traffic_daily_date_key_app_key` ON `app_domain_proxy_traffic_daily` (`date_key`, `app_key`)"
+        )
+        database.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `session_app_domain_proxy_traffic` (
+                `session_id` INTEGER NOT NULL,
+                `app_key` TEXT NOT NULL,
+                `host` TEXT NOT NULL,
+                `rule` TEXT NOT NULL,
+                `node` TEXT NOT NULL,
+                `upload` INTEGER NOT NULL,
+                `download` INTEGER NOT NULL,
+                PRIMARY KEY(`session_id`, `app_key`, `host`)
+            )
+            """.trimIndent()
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_session_app_domain_proxy_traffic_session_id_app_key` ON `session_app_domain_proxy_traffic` (`session_id`, `app_key`)"
+        )
+    }
+}
+
 val MIGRATIONS: Array<Migration> = arrayOf(
     MIGRATION_1_2,
     MIGRATION_2_3,
     MIGRATION_3_4,
+    MIGRATION_4_5,
 )
 
 val LEGACY_MIGRATION = ::migrationFromLegacy

@@ -18,6 +18,7 @@ import java.util.Locale
 
 class TrafficAppAdapter(
     private val context: Context,
+    private val onClicked: ((AppProxyTrafficRecord) -> Unit)? = null,
 ) : RecyclerView.Adapter<TrafficAppAdapter.Holder>() {
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -89,6 +90,10 @@ class TrafficAppAdapter(
         val ratio = if (grandTotal > 0L) item.total.toDouble() / grandTotal.toDouble() else 0.0
         holder.progressView.progress = (ratio * 1000.0).toInt().coerceIn(0, 1000)
         holder.percentView.text = String.format(Locale.US, "%.1f%%", ratio * 100.0)
+
+        holder.itemView.setOnClickListener {
+            onClicked?.invoke(item)
+        }
     }
 
     override fun getItemCount(): Int = items.size

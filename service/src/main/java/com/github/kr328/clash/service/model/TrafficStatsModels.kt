@@ -42,6 +42,18 @@ data class AppProxyTrafficRecord(
         get() = upload + download
 }
 
+@Serializable
+data class AppDomainProxyTrafficRecord(
+    val host: String,
+    val rule: String = "",
+    val node: String = "",
+    val upload: Long,
+    val download: Long,
+) {
+    val total: Long
+        get() = upload + download
+}
+
 object TrafficStatsCodec {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -62,5 +74,13 @@ object TrafficStatsCodec {
     fun decodeAppTraffic(raw: String): List<AppProxyTrafficRecord> =
         runCatching {
             json.decodeFromString(ListSerializer(AppProxyTrafficRecord.serializer()), raw)
+        }.getOrDefault(emptyList())
+
+    fun encodeDomainTraffic(items: List<AppDomainProxyTrafficRecord>): String =
+        json.encodeToString(ListSerializer(AppDomainProxyTrafficRecord.serializer()), items)
+
+    fun decodeDomainTraffic(raw: String): List<AppDomainProxyTrafficRecord> =
+        runCatching {
+            json.decodeFromString(ListSerializer(AppDomainProxyTrafficRecord.serializer()), raw)
         }.getOrDefault(emptyList())
 }

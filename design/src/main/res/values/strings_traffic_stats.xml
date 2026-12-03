@@ -51,4 +51,12 @@
     <string name="nodes_lan_qr_title">Scan QR Code with Phone</string>
     <string name="nodes_lan_qr_tips">Make sure your phone and TV are on the same Wi-Fi, scan the QR code or open the URL below in your phone browser to send a subscription or node link:</string>
     <string name="nodes_lan_qr_no_network">No LAN IP detected. Please connect to Wi-Fi or Ethernet first.</string>
+    <string name="traffic_domain_group_root">Root Domains</string>
+    <string name="traffic_domain_group_full">Full Hostnames</string>
+    <string name="traffic_domain_copy_hint">Tap a domain to copy</string>
+    <string name="format_traffic_domain_copied">Copied domain: %1$s</string>
+    <string name="format_traffic_domain_subdomains">%1$d hosts</string>
+    <string name="format_traffic_domain_header_summary">%1$s · Proxy %2$s (↑ %3$s · ↓ %4$s)</string>
+    <string name="traffic_domain_empty">No per-domain proxy traffic recorded yet</string>
+    <string name="traffic_domain_session_scope">This session</string>
 </resources>
