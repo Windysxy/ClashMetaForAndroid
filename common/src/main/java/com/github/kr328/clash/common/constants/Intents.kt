@@ -25,6 +25,9 @@ object Intents {
     val ACTION_OVERRIDE_CHANGED = "$packageName.intent.action.OVERRIDE_CHANGED"
     val ACTION_FLOATING_WINDOW_CHANGED = "$packageName.intent.action.FLOATING_WINDOW_CHANGED"
     val ACTION_SUPER_ISLAND_CHANGED = "$packageName.intent.action.SUPER_ISLAND_CHANGED"
+    val ACTION_WIDGET_SETTINGS_CHANGED = "$packageName.intent.action.WIDGET_SETTINGS_CHANGED"
+    val ACTION_WIDGET_TOGGLE = "$packageName.intent.action.WIDGET_TOGGLE"
+    val ACTION_WIDGET_REFRESH = "$packageName.intent.action.WIDGET_REFRESH"
 
     const val EXTRA_STOP_REASON = "stop_reason"
     const val EXTRA_UUID = "uuid"

@@ -25,6 +25,7 @@ class AppSettingsDesign(
         ReCreateAllActivities,
         ToggleFloatingWindow,
         ToggleSuperIsland,
+        WidgetSettingsChanged,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -120,6 +121,24 @@ class AppSettingsDesign(
             ) {
                 listener = OnChangedListener {
                     requests.trySend(Request.ToggleSuperIsland)
+                }
+            }
+
+            selectableList(
+                value = srvStore::widgetRefreshIntervalSec,
+                values = arrayOf(1, 2, 3, 5, 10),
+                valuesText = arrayOf(
+                    R.string.widget_interval_1s,
+                    R.string.widget_interval_2s,
+                    R.string.widget_interval_3s,
+                    R.string.widget_interval_5s,
+                    R.string.widget_interval_10s,
+                ),
+                icon = R.drawable.ic_baseline_update,
+                title = R.string.widget_refresh_interval_title,
+            ) {
+                listener = OnChangedListener {
+                    requests.trySend(Request.WidgetSettingsChanged)
                 }
             }
         }

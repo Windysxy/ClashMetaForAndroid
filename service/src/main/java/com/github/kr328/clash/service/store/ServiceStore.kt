@@ -90,4 +90,9 @@ class ServiceStore(context: Context) {
         key = "super_island_traffic",
         defaultValue = false
     )
+
+    var widgetRefreshIntervalSec by store.int(
+        key = "widget_refresh_interval_sec",
+        defaultValue = 2
+    )
 }

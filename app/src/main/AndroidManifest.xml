@@ -131,6 +131,12 @@
             android:label="@string/traffic_stats"
             android:launchMode="singleTop" />
         <activity
+            android:name=".WidgetToggleActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
             android:name=".NewProfileActivity"
             android:configChanges="uiMode"
             android:exported="false"
@@ -237,6 +243,30 @@
                 <!-- 252746382 is the name of Clash Meta in T9 -->
                 <data android:scheme="android_secret_code" android:host="252746382" />
             </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widget.ClashTrafficWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_card_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_traffic_card_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.ClashCompactWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_compact_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_traffic_compact_info" />
         </receiver>
     </application>
 </manifest>

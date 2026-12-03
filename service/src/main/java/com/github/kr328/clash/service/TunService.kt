@@ -44,6 +44,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         install(SuspendModule(self))
         install(FloatingTrafficModule(self))
         val trafficStats = install(TrafficStatsModule(self))
+        val widgetUpdate = install(WidgetUpdateModule(self))
 
         try {
             tun.open()
@@ -77,6 +78,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
             withContext(NonCancellable) {
                 tun.close()
                 trafficStats.finish()
+                widgetUpdate.pushStoppedState()
 
                 stopSelf()
             }

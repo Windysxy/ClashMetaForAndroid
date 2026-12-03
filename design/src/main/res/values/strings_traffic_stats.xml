@@ -41,4 +41,10 @@
     <string name="super_island_enabled">Super Island traffic enabled</string>
     <string name="super_island_disabled">Super Island traffic disabled</string>
     <string name="super_island_permission_tip">Please allow Live Updates / Focus Notification in system notification settings</string>
+    <string name="widget_refresh_interval_title">Widget Refresh Interval</string>
+    <string name="widget_interval_1s">1 second</string>
+    <string name="widget_interval_2s">2 seconds (Recommended)</string>
+    <string name="widget_interval_3s">3 seconds</string>
+    <string name="widget_interval_5s">5 seconds</string>
+    <string name="widget_interval_10s">10 seconds</string>
 </resources>

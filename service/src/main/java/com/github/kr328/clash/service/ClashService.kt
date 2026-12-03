@@ -38,6 +38,7 @@ class ClashService : BaseService() {
         install(SuspendModule(self))
         install(FloatingTrafficModule(self))
         val trafficStats = install(TrafficStatsModule(self))
+        val widgetUpdate = install(WidgetUpdateModule(self))
 
         try {
             while (isActive) {
@@ -64,6 +65,7 @@ class ClashService : BaseService() {
         } finally {
             withContext(NonCancellable) {
                 trafficStats.finish()
+                widgetUpdate.pushStoppedState()
                 stopSelf()
             }
         }

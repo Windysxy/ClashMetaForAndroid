@@ -60,6 +60,12 @@ fun Context.sendSuperIslandChanged() {
     sendBroadcastSelf(intent)
 }
 
+fun Context.sendWidgetSettingsChanged() {
+    val intent = Intent(Intents.ACTION_WIDGET_SETTINGS_CHANGED)
+
+    sendBroadcastSelf(intent)
+}
+
 fun Context.sendServiceRecreated() {
     sendBroadcastSelf(Intent(Intents.ACTION_SERVICE_RECREATED))
 }

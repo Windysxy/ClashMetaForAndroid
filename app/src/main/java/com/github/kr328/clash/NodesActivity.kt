@@ -9,6 +9,8 @@ import com.github.kr328.clash.service.model.ProxyNode
 import com.github.kr328.clash.service.node.NodeConfigManager
 import com.github.kr328.clash.service.node.ProxyNodeUriParser
 import com.github.kr328.clash.service.node.ProxySubscriptionFetcher
+import com.github.kr328.clash.service.util.sendWidgetSettingsChanged
+import com.github.kr328.clash.service.widget.WidgetRenderer
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.Dispatchers
@@ -265,6 +267,24 @@ class NodesActivity : BaseActivity<NodesDesign>() {
                 NodeConfigManager.saveNodes(this@NodesActivity, newNodes)
                 NodeConfigManager.saveSelectedNodeId(this@NodesActivity, effectiveSelected?.id)
                 NodeConfigManager.saveSubscriptionUrls(this@NodesActivity, newSubscriptionUrls)
+            }
+
+            if (WidgetRenderer.hasAnyWidget(this@NodesActivity)) {
+                if (clashRunning) {
+                    sendWidgetSettingsChanged()
+                } else {
+                    val todayProxy = runCatching {
+                        withClash { queryTodayProxyTrafficTotal() }
+                    }.getOrDefault(0L)
+                    WidgetRenderer.updateAllWidgets(
+                        this@NodesActivity,
+                        WidgetRenderer.Snapshot(
+                            mode = WidgetRenderer.Mode.Stopped,
+                            nodeLabel = WidgetRenderer.resolveNodeLabel(this@NodesActivity),
+                            todayProxyTotal = todayProxy,
+                        ),
+                    )
+                }
             }
 
             when {

@@ -9,4 +9,7 @@ object Components {
     val MAIN_ACTIVITY = ComponentName(packageName, "$componentsPackageName.MainActivity")
     val PROPERTIES_ACTIVITY = ComponentName(packageName, "$componentsPackageName.PropertiesActivity")
     val TRAFFIC_STATS_ACTIVITY = ComponentName(packageName, "$componentsPackageName.TrafficStatsActivity")
+    val WIDGET_TOGGLE_ACTIVITY = ComponentName(packageName, "$componentsPackageName.WidgetToggleActivity")
+    val TRAFFIC_WIDGET_PROVIDER = ComponentName(packageName, "$componentsPackageName.widget.ClashTrafficWidgetProvider")
+    val COMPACT_WIDGET_PROVIDER = ComponentName(packageName, "$componentsPackageName.widget.ClashCompactWidgetProvider")
 }

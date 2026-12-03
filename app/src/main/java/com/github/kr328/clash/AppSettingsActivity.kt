@@ -16,6 +16,7 @@ import com.github.kr328.clash.service.clash.module.SuperIslandHelper
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.sendFloatingWindowChanged
 import com.github.kr328.clash.service.util.sendSuperIslandChanged
+import com.github.kr328.clash.service.util.sendWidgetSettingsChanged
 import com.github.kr328.clash.util.ApplicationObserver
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.selects.select
@@ -111,6 +112,9 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
                                     ToastDuration.Short,
                                 )
                             }
+                        }
+                        AppSettingsDesign.Request.WidgetSettingsChanged -> {
+                            sendWidgetSettingsChanged()
                         }
                     }
                 }

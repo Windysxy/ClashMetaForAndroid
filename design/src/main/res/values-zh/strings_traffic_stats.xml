@@ -41,4 +41,10 @@
     <string name="super_island_enabled">已开启超级岛常驻流量</string>
     <string name="super_island_disabled">已关闭超级岛常驻流量</string>
     <string name="super_island_permission_tip">请在系统通知设置中允许「实时更新 / 超级岛焦点通知」以获得最佳展示</string>
+    <string name="widget_refresh_interval_title">桌面小组件刷新间隔</string>
+    <string name="widget_interval_1s">1 秒</string>
+    <string name="widget_interval_2s">2 秒（推荐）</string>
+    <string name="widget_interval_3s">3 秒</string>
+    <string name="widget_interval_5s">5 秒</string>
+    <string name="widget_interval_10s">10 秒</string>
 </resources>
