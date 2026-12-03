@@ -5,6 +5,7 @@ import com.github.kr328.clash.common.store.Store
 import com.github.kr328.clash.common.store.asStoreProvider
 import com.github.kr328.clash.service.PreferenceProvider
 import com.github.kr328.clash.service.model.AccessControlMode
+import com.github.kr328.clash.service.model.SuperIslandDisplayMode
 import java.util.*
 
 class ServiceStore(context: Context) {
@@ -89,6 +90,12 @@ class ServiceStore(context: Context) {
     var superIslandTraffic by store.boolean(
         key = "super_island_traffic",
         defaultValue = false
+    )
+
+    var superIslandDisplayMode by store.enum(
+        key = "super_island_display_mode",
+        defaultValue = SuperIslandDisplayMode.IconOnly,
+        values = SuperIslandDisplayMode.values()
     )
 
     var widgetRefreshIntervalSec by store.int(

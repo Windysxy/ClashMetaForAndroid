@@ -58,17 +58,17 @@ fun Date.format(
 fun Long.toBytesString(): String {
     return when {
         this > 1024.0 * 1024 * 1024 * 1024 * 1024 * 1024 ->
-            String.format("%.2f EiB", (this.toDouble() / 1024 / 1024 / 1024 / 1024 / 1024 / 1024))
+            String.format("%.1f EB", (this.toDouble() / 1024 / 1024 / 1024 / 1024 / 1024 / 1024))
         this > 1024.0 * 1024 * 1024 * 1024 * 1024 ->
-            String.format("%.2f PiB", (this.toDouble() / 1024 / 1024 / 1024 / 1024 / 1024))
+            String.format("%.1f PB", (this.toDouble() / 1024 / 1024 / 1024 / 1024 / 1024))
         this > 1024.0 * 1024 * 1024 * 1024 ->
-            String.format("%.2f TiB", (this.toDouble() / 1024 / 1024 / 1024 / 1024))
+            String.format("%.1f TB", (this.toDouble() / 1024 / 1024 / 1024 / 1024))
         this > 1024 * 1024 * 1024 ->
-            String.format("%.2f GiB", (this.toDouble() / 1024 / 1024 / 1024))
+            String.format("%.1f GB", (this.toDouble() / 1024 / 1024 / 1024))
         this > 1024 * 1024 ->
-            String.format("%.2f MiB", (this.toDouble() / 1024 / 1024))
+            String.format("%.1f MB", (this.toDouble() / 1024 / 1024))
         this > 1024 ->
-            String.format("%.2f KiB", (this.toDouble() / 1024))
+            String.format("%.1f KB", (this.toDouble() / 1024))
         else ->
             "$this Bytes"
     }

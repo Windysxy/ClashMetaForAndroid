@@ -1,21 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_card_label">ClashMeta 流量卡片 (4×2)</string>
-    <string name="widget_card_description">一键开关代理，实时展示代理速率、本次代理流量与直连流量</string>
-    <string name="widget_compact_label">ClashMeta 精简流量条 (4×1)</string>
+    <string name="widget_card_label">ClashMeta 流量卡片</string>
+    <string name="widget_card_description">一键开关代理，实时展示代理速率、本次代理与今日累计流量</string>
+    <string name="widget_compact_label">ClashMeta 精简流量条</string>
     <string name="widget_compact_description">小巧扁平条，一键开关代理并显示实时代理速率和本次代理总量</string>
+    <string name="widget_mini_label">ClashMeta 1×1 快捷方卡</string>
+    <string name="widget_mini_description">精致 1×1 方形小组件，一键开关代理并查看本次代理与实时速率</string>
     <string name="widget_status_running">运行中</string>
     <string name="widget_status_stopped">ClashMeta · 已停止</string>
+    <string name="widget_status_stopped_short">已停止</string>
     <string name="widget_status_starting">正在启动…</string>
     <string name="widget_status_stopping">正在停止…</string>
     <string name="widget_btn_start">开启</string>
-    <string name="widget_btn_stop">已开启</string>
+    <string name="widget_btn_stop">关闭</string>
+    <string name="widget_btn_stop_short">关闭</string>
+    <string name="widget_btn_start_short">开启</string>
     <string name="widget_btn_busy">…</string>
     <string name="widget_label_proxy_speed">代理速率</string>
+    <string name="widget_label_speed_up">代理上行</string>
+    <string name="widget_label_speed_down">代理下行</string>
     <string name="widget_label_session_proxy">本次代理</string>
-    <string name="widget_label_today_proxy">今日已用代理</string>
+    <string name="widget_label_today_proxy">今日代理</string>
     <string name="widget_tap_to_start_hint">点击开关快速开启</string>
+    <string name="widget_tap_for_details_hint">查看明细 ›</string>
     <string name="format_widget_direct">直连 %1$s</string>
+    <string name="format_widget_today_inline">今日 %1$s</string>
     <string name="format_widget_compact_stopped">今日代理 %1$s · %2$s</string>
     <string name="format_widget_compact_running">本次代理 %1$s · 直连 %2$s</string>
     <string name="format_widget_node">当前节点：%1$s</string>

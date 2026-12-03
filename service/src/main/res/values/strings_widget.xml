@@ -1,21 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_card_label">ClashMeta Traffic Card (4×2)</string>
-    <string name="widget_card_description">Quick toggle proxy and monitor live proxy speed, session proxy and direct traffic</string>
-    <string name="widget_compact_label">ClashMeta Slim Bar (4×1)</string>
+    <string name="widget_card_label">ClashMeta Traffic Card</string>
+    <string name="widget_card_description">Quick toggle proxy and monitor live proxy speed, session and today traffic</string>
+    <string name="widget_compact_label">ClashMeta Compact Bar</string>
     <string name="widget_compact_description">Compact bar with quick proxy toggle, live proxy speed and session total</string>
+    <string name="widget_mini_label">ClashMeta Quick Tile (1×1)</string>
+    <string name="widget_mini_description">Compact 1×1 square tile with one-tap toggle, session proxy total and live speed</string>
     <string name="widget_status_running">Running</string>
     <string name="widget_status_stopped">ClashMeta · Stopped</string>
+    <string name="widget_status_stopped_short">Stopped</string>
     <string name="widget_status_starting">Starting…</string>
     <string name="widget_status_stopping">Stopping…</string>
     <string name="widget_btn_start">Start</string>
-    <string name="widget_btn_stop">On</string>
+    <string name="widget_btn_stop">Stop</string>
+    <string name="widget_btn_stop_short">Stop</string>
+    <string name="widget_btn_start_short">Off</string>
     <string name="widget_btn_busy">…</string>
     <string name="widget_label_proxy_speed">Proxy Speed</string>
+    <string name="widget_label_speed_up">Upload</string>
+    <string name="widget_label_speed_down">Download</string>
     <string name="widget_label_session_proxy">Session Proxy</string>
     <string name="widget_label_today_proxy">Today Proxy</string>
     <string name="widget_tap_to_start_hint">Tap switch to connect</string>
+    <string name="widget_tap_for_details_hint">View details ›</string>
     <string name="format_widget_direct">Direct %1$s</string>
+    <string name="format_widget_today_inline">Today %1$s</string>
     <string name="format_widget_compact_stopped">Today proxy %1$s · %2$s</string>
     <string name="format_widget_compact_running">Proxy %1$s · Direct %2$s</string>
     <string name="format_widget_node">Node: %1$s</string>

@@ -12,4 +12,5 @@ object Components {
     val WIDGET_TOGGLE_ACTIVITY = ComponentName(packageName, "$componentsPackageName.WidgetToggleActivity")
     val TRAFFIC_WIDGET_PROVIDER = ComponentName(packageName, "$componentsPackageName.widget.ClashTrafficWidgetProvider")
     val COMPACT_WIDGET_PROVIDER = ComponentName(packageName, "$componentsPackageName.widget.ClashCompactWidgetProvider")
+    val MINI_WIDGET_PROVIDER = ComponentName(packageName, "$componentsPackageName.widget.ClashMiniWidgetProvider")
 }

@@ -12,6 +12,7 @@ import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.isTelevision
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
+import com.github.kr328.clash.service.model.SuperIslandDisplayMode
 import com.github.kr328.clash.service.store.ServiceStore
 
 class AppSettingsDesign(
@@ -26,7 +27,11 @@ class AppSettingsDesign(
         ReCreateAllActivities,
         ToggleFloatingWindow,
         ToggleSuperIsland,
+        SuperIslandModeChanged,
         WidgetSettingsChanged,
+        PinTrafficCardWidget,
+        PinCompactWidget,
+        PinMiniWidget,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -131,6 +136,21 @@ class AppSettingsDesign(
                 }
 
                 selectableList(
+                    value = srvStore::superIslandDisplayMode,
+                    values = SuperIslandDisplayMode.values(),
+                    valuesText = arrayOf(
+                        R.string.super_island_mode_icon_only,
+                        R.string.super_island_mode_proxy_traffic,
+                    ),
+                    icon = R.drawable.ic_baseline_view_list,
+                    title = R.string.super_island_display_mode_title,
+                ) {
+                    listener = OnChangedListener {
+                        requests.trySend(Request.SuperIslandModeChanged)
+                    }
+                }
+
+                selectableList(
                     value = srvStore::widgetRefreshIntervalSec,
                     values = arrayOf(1, 2, 3, 5, 10),
                     valuesText = arrayOf(
@@ -145,6 +165,36 @@ class AppSettingsDesign(
                 ) {
                     listener = OnChangedListener {
                         requests.trySend(Request.WidgetSettingsChanged)
+                    }
+                }
+
+                clickable(
+                    title = R.string.widget_add_card_title,
+                    icon = R.drawable.ic_baseline_add,
+                    summary = R.string.widget_add_card_desc,
+                ) {
+                    clicked {
+                        requests.trySend(Request.PinTrafficCardWidget)
+                    }
+                }
+
+                clickable(
+                    title = R.string.widget_add_compact_title,
+                    icon = R.drawable.ic_baseline_add,
+                    summary = R.string.widget_add_compact_desc,
+                ) {
+                    clicked {
+                        requests.trySend(Request.PinCompactWidget)
+                    }
+                }
+
+                clickable(
+                    title = R.string.widget_add_mini_title,
+                    icon = R.drawable.ic_baseline_add,
+                    summary = R.string.widget_add_mini_desc,
+                ) {
+                    clicked {
+                        requests.trySend(Request.PinMiniWidget)
                     }
                 }
             }

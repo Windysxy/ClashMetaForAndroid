@@ -16,6 +16,18 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
+        <TextView
+            android:id="@+id/widget_compact_eyebrow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/widget_no_node"
+            android:textColor="@color/widget_secondary"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,8 +36,8 @@
 
             <ImageView
                 android:id="@+id/widget_status_dot"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
                 android:contentDescription="@null"
                 android:src="@drawable/bg_widget_dot_off" />
 
@@ -33,7 +45,7 @@
                 android:id="@+id/widget_compact_primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="7dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/widget_status_stopped"
@@ -46,7 +58,7 @@
             android:id="@+id/widget_compact_secondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/widget_tap_to_start_hint"
@@ -57,12 +69,13 @@
     <LinearLayout
         android:id="@+id/widget_toggle_btn"
         android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:layout_marginStart="10dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
         android:background="@drawable/bg_widget_switch_off"
         android:gravity="center"
         android:minWidth="60dp"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="7dp">
 
         <TextView
             android:id="@+id/widget_toggle_text"

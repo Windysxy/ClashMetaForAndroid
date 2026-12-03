@@ -1,11 +1,14 @@
 package com.github.kr328.clash
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
+import com.github.kr328.clash.common.constants.Components
 import com.github.kr328.clash.common.util.componentName
 import com.github.kr328.clash.design.AppSettingsDesign
 import com.github.kr328.clash.design.R as DesignR
@@ -113,13 +116,50 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
                                 )
                             }
                         }
+                        AppSettingsDesign.Request.SuperIslandModeChanged -> {
+                            sendSuperIslandChanged()
+                        }
                         AppSettingsDesign.Request.WidgetSettingsChanged -> {
                             sendWidgetSettingsChanged()
+                        }
+                        AppSettingsDesign.Request.PinTrafficCardWidget -> {
+                            pinWidget(design, Components.TRAFFIC_WIDGET_PROVIDER)
+                        }
+                        AppSettingsDesign.Request.PinCompactWidget -> {
+                            pinWidget(design, Components.COMPACT_WIDGET_PROVIDER)
+                        }
+                        AppSettingsDesign.Request.PinMiniWidget -> {
+                            pinWidget(design, Components.MINI_WIDGET_PROVIDER)
                         }
                     }
                 }
             }
         }
+    }
+
+    private suspend fun pinWidget(
+        design: AppSettingsDesign,
+        provider: ComponentName,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            design.showToast(DesignR.string.widget_pin_unsupported, ToastDuration.Long)
+            return
+        }
+
+        val manager = AppWidgetManager.getInstance(this)
+        if (!manager.isRequestPinAppWidgetSupported) {
+            design.showToast(DesignR.string.widget_pin_unsupported, ToastDuration.Long)
+            return
+        }
+
+        val requested = runCatching {
+            manager.requestPinAppWidget(provider, null, null)
+        }.getOrDefault(false)
+
+        design.showToast(
+            if (requested) DesignR.string.widget_pin_requested else DesignR.string.widget_pin_unsupported,
+            ToastDuration.Long,
+        )
     }
 
     private fun hasOverlayPermission(): Boolean {

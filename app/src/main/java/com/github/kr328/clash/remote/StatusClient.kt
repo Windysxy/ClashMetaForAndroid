@@ -31,4 +31,38 @@ class StatusClient(private val context: Context) {
             null
         }
     }
+
+    fun hasActiveProfile(): Boolean {
+        return try {
+            val result = context.contentResolver.call(
+                uri,
+                StatusProvider.METHOD_HAS_ACTIVE_PROFILE,
+                null,
+                null
+            )
+
+            result?.getBoolean("active", false) ?: false
+        } catch (e: Exception) {
+            Log.w("Query active profile: $e", e)
+
+            false
+        }
+    }
+
+    fun todayProxyTotal(): Long {
+        return try {
+            val result = context.contentResolver.call(
+                uri,
+                StatusProvider.METHOD_TODAY_PROXY_TOTAL,
+                null,
+                null
+            )
+
+            result?.getLong("total", 0L) ?: 0L
+        } catch (e: Exception) {
+            Log.w("Query today proxy total: $e", e)
+
+            0L
+        }
+    }
 }

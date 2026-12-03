@@ -28,7 +28,26 @@ class WidgetUpdateModule(service: Service) : Module<Unit>(service) {
     @Volatile
     private var stoppedPushed = false
 
-    private fun pushRunning() {
+    private var cachedTodayProxy = 0L
+    private var cachedTodayDate = ""
+    private var lastTodayQueryMs = 0L
+
+    private suspend fun resolveTodayProxyTotal(currentSessionProxy: Long): Long {
+        val now = System.currentTimeMillis()
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+        if (today != cachedTodayDate || now - lastTodayQueryMs >= 15_000L) {
+            cachedTodayProxy = runCatching {
+                withContext(Dispatchers.IO) {
+                    TrafficStatsDao().queryProxyTotalForDate(today)
+                }
+            }.getOrDefault(cachedTodayProxy)
+            cachedTodayDate = today
+            lastTodayQueryMs = now
+        }
+        return maxOf(cachedTodayProxy, currentSessionProxy)
+    }
+
+    private suspend fun pushRunning() {
         if (!WidgetRenderer.hasAnyWidget(service)) return
         runCatching {
             val split = Clash.querySplitTraffic()
@@ -41,6 +60,7 @@ class WidgetUpdateModule(service: Service) : Module<Unit>(service) {
                     proxyDownNow = split.proxyDownNow,
                     proxyTotal = split.proxyTotal,
                     directTotal = split.directTotal,
+                    todayProxyTotal = resolveTodayProxyTotal(split.proxyTotal),
                 )
             )
         }.onFailure { e ->

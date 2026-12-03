@@ -12,6 +12,7 @@ import android.provider.Settings
 import androidx.core.content.getSystemService
 import com.github.kr328.clash.core.util.formatTrafficBytes
 import com.github.kr328.clash.service.R
+import com.github.kr328.clash.service.model.SuperIslandDisplayMode
 import org.json.JSONObject
 import java.util.Locale
 
@@ -49,15 +50,31 @@ object SuperIslandHelper {
         }
     }
 
+    private const val ZERO_WIDTH_SPACE = "\u200B"
+
     fun buildShortCriticalText(
-        proxyUpNow: Long,
-        proxyDownNow: Long,
+        displayMode: SuperIslandDisplayMode,
         proxyTotal: Long,
     ): String {
-        return when {
-            proxyDownNow > 0L && proxyDownNow >= proxyUpNow -> "↓${formatCompactSpeed(proxyDownNow)}"
-            proxyUpNow > 0L -> "↑${formatCompactSpeed(proxyUpNow)}"
-            else -> formatCompactTotal(proxyTotal)
+        return when (displayMode) {
+            SuperIslandDisplayMode.IconOnly -> ZERO_WIDTH_SPACE
+            SuperIslandDisplayMode.ProxyTraffic -> formatTrafficBytes(proxyTotal)
+        }
+    }
+
+    private fun setShortCriticalTextCompat(builder: Notification.Builder, text: String) {
+        val applied = runCatching {
+            Notification.Builder::class.java
+                .getMethod("setShortCriticalText", String::class.java)
+                .invoke(builder, text)
+            true
+        }.getOrDefault(false)
+        if (!applied) {
+            runCatching {
+                Notification.Builder::class.java
+                    .getMethod("setShortCriticalText", CharSequence::class.java)
+                    .invoke(builder, text)
+            }
         }
     }
 
@@ -96,6 +113,7 @@ object SuperIslandHelper {
     fun applySuperIsland(
         context: Context,
         builder: Notification.Builder,
+        displayMode: SuperIslandDisplayMode,
         proxyUpNow: Long,
         proxyDownNow: Long,
         proxyUpTotal: Long,
@@ -108,21 +126,15 @@ object SuperIslandHelper {
         val upTotalFormatted = formatTrafficBytes(proxyUpTotal)
         val downTotalFormatted = formatTrafficBytes(proxyDownTotal)
 
-        val shortText = buildShortCriticalText(proxyUpNow, proxyDownNow, proxyTotal)
+        val shortText = buildShortCriticalText(displayMode, proxyTotal)
 
-        // 1. Android 16+ Live Updates (Promoted Ongoing Notifications / HyperOS 3 Super Island bridge)
+        // 1. Android 16+ Live Updates (Promoted Ongoing Notifications / HyperOS Super Island bridge)
         val extras = Bundle().apply {
             putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)
         }
+        setShortCriticalTextCompat(builder, shortText)
 
-        runCatching {
-            Notification.Builder::class.java
-                .getMethod("setShortCriticalText", CharSequence::class.java)
-                .invoke(builder, shortText)
-        }
-
-        // 2. Xiaomi HyperOS 2 / HyperOS 3 Focus Notification & Super Island payload
-        val speedLine = "↑$speedUpCompact ↓$speedDownCompact"
+        // 2. Xiaomi HyperOS Focus Notification & Super Island payload
         val tickerText = context.getString(
             R.string.clash_notification_proxy_inline,
             "${speedUpCompact}/s",
@@ -138,35 +150,40 @@ object SuperIslandHelper {
         }
 
         val bigIslandArea = JSONObject().apply {
-            put(
-                "imageTextInfoLeft",
-                JSONObject().apply {
-                    put("type", 1)
-                    put("picInfo", picLogoObj)
+            when (displayMode) {
+                SuperIslandDisplayMode.IconOnly -> {
                     put(
-                        "textInfo",
+                        "imageTextInfoLeft",
                         JSONObject().apply {
-                            put("title", speedLine)
-                            put("content", context.getString(R.string.clash_island_speed_label))
-                            put("useHighLight", false)
+                            put("type", 1)
+                            put("picInfo", picLogoObj)
                         }
                     )
                 }
-            )
-            put(
-                "imageTextInfoRight",
-                JSONObject().apply {
-                    put("type", 2)
+                SuperIslandDisplayMode.ProxyTraffic -> {
                     put(
-                        "textInfo",
+                        "imageTextInfoLeft",
                         JSONObject().apply {
-                            put("title", totalFormatted)
-                            put("content", context.getString(R.string.clash_island_total_label))
-                            put("useHighLight", true)
+                            put("type", 1)
+                            put("picInfo", picLogoObj)
+                        }
+                    )
+                    put(
+                        "imageTextInfoRight",
+                        JSONObject().apply {
+                            put("type", 2)
+                            put(
+                                "textInfo",
+                                JSONObject().apply {
+                                    put("title", totalFormatted)
+                                    put("content", context.getString(R.string.clash_island_total_label))
+                                    put("useHighLight", true)
+                                }
+                            )
                         }
                     )
                 }
-            )
+            }
         }
 
         val smallIslandArea = JSONObject().apply {
@@ -192,7 +209,7 @@ object SuperIslandHelper {
             put("enableFloat", false)
             put("islandFirstFloat", false)
             put("updatable", true)
-            put("ticker", tickerText)
+            put("ticker", if (displayMode == SuperIslandDisplayMode.IconOnly) "" else totalTitle)
             put("tickerPic", PIC_KEY_LOGO)
             put("aodTitle", totalTitle)
             put("aodPic", PIC_KEY_LOGO)

@@ -4,10 +4,12 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.widget.Toast
 import com.github.kr328.clash.ProfilesActivity
 import com.github.kr328.clash.common.constants.Components
 import com.github.kr328.clash.common.constants.Intents
+import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.design.R as DesignR
 import com.github.kr328.clash.remote.StatusClient
@@ -15,8 +17,6 @@ import com.github.kr328.clash.service.util.sendBroadcastSelf
 import com.github.kr328.clash.service.widget.WidgetRenderer
 import com.github.kr328.clash.util.startClashService
 import com.github.kr328.clash.util.stopClashService
-import com.github.kr328.clash.util.withClash
-import com.github.kr328.clash.util.withProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +28,22 @@ abstract class BaseClashWidgetProvider : AppWidgetProvider() {
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
+    ) {
+        val pending = goAsync()
+        scope.launch {
+            try {
+                refreshState(context.applicationContext)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
     ) {
         val pending = goAsync()
         scope.launch {
@@ -53,7 +69,6 @@ abstract class BaseClashWidgetProvider : AppWidgetProvider() {
                     }
                 }
             }
-            ACTION_MIUI_APPWIDGET_UPDATE,
             Intents.ACTION_CLASH_STARTED,
             Intents.ACTION_CLASH_STOPPED,
             Intents.ACTION_PROFILE_LOADED,
@@ -80,9 +95,7 @@ abstract class BaseClashWidgetProvider : AppWidgetProvider() {
             return
         }
 
-        val todayProxy = runCatching {
-            withClash { queryTodayProxyTrafficTotal() }
-        }.getOrDefault(0L)
+        val todayProxy = StatusClient(context).todayProxyTotal()
 
         WidgetRenderer.updateAllWidgets(
             context,
@@ -110,13 +123,15 @@ abstract class BaseClashWidgetProvider : AppWidgetProvider() {
             return
         }
 
-        val active = runCatching { withProfile { queryActive() } }.getOrNull()
-        if (active == null || !active.imported) {
+        val hasActive = StatusClient(context).hasActiveProfile()
+        if (!hasActive) {
             withContext(Dispatchers.Main) {
                 Toast.makeText(context, DesignR.string.no_profile_selected, Toast.LENGTH_LONG).show()
-                context.startActivity(
-                    ProfilesActivity::class.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
+                runCatching {
+                    context.startActivity(
+                        ProfilesActivity::class.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
             }
             refreshState(context)
             return
@@ -130,21 +145,29 @@ abstract class BaseClashWidgetProvider : AppWidgetProvider() {
             ),
         )
 
-        val vpnRequest = context.startClashService()
-        if (vpnRequest != null) {
-            val authIntent = Intent()
-                .setComponent(Components.WIDGET_TOGGLE_ACTIVITY)
-                .addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or
-                        Intent.FLAG_ACTIVITY_NO_ANIMATION
-                )
-            context.startActivity(authIntent)
+        val startResult = runCatching { context.startClashService() }
+        val vpnRequest = startResult.getOrNull()
+        if (startResult.isFailure || vpnRequest != null) {
+            if (startResult.isFailure) {
+                Log.w("Widget startClashService failed, falling back to WidgetToggleActivity", startResult.exceptionOrNull())
+            }
+            val launched = runCatching {
+                val authIntent = Intent()
+                    .setComponent(Components.WIDGET_TOGGLE_ACTIVITY)
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or
+                            Intent.FLAG_ACTIVITY_NO_ANIMATION
+                    )
+                context.startActivity(authIntent)
+            }.isSuccess
+            if (!launched) {
+                refreshState(context)
+            }
         }
     }
 
     companion object {
-        private const val ACTION_MIUI_APPWIDGET_UPDATE = "miui.appwidget.action.APPWIDGET_UPDATE"
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }

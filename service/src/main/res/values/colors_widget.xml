@@ -2,6 +2,10 @@
 <resources>
     <color name="widget_bg">#F2FFFFFF</color>
     <color name="widget_border">#1A000000</color>
+    <color name="widget_tile_bg">#0C111827</color>
+    <color name="widget_tile_border">#14111827</color>
+    <color name="widget_tile_accent_bg">#122563EB</color>
+    <color name="widget_tile_accent_border">#282563EB</color>
     <color name="widget_divider">#14000000</color>
     <color name="widget_title">#111827</color>
     <color name="widget_secondary">#6B7280</color>
@@ -10,6 +14,8 @@
     <color name="widget_down">#059669</color>
     <color name="widget_switch_on_bg">#2563EB</color>
     <color name="widget_switch_on_text">#FFFFFF</color>
+    <color name="widget_switch_stop_bg">#EF4444</color>
+    <color name="widget_switch_stop_text">#FFFFFF</color>
     <color name="widget_switch_off_bg">#E5E7EB</color>
     <color name="widget_switch_off_text">#374151</color>
 </resources>

@@ -6,6 +6,14 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import com.github.kr328.clash.common.Global
+import com.github.kr328.clash.service.data.ImportedDao
+import com.github.kr328.clash.service.data.TrafficStatsDao
+import com.github.kr328.clash.service.store.ServiceStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class StatusProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
@@ -17,6 +25,33 @@ class StatusProvider : ContentProvider() {
                     }
                 else
                     null
+            }
+            METHOD_HAS_ACTIVE_PROFILE -> {
+                val ctx = context ?: Global.application
+                val hasActive = runCatching {
+                    val activeUuid = ServiceStore(ctx).activeProfile
+                    if (activeUuid != null) {
+                        runBlocking(Dispatchers.IO) {
+                            ImportedDao().exists(activeUuid)
+                        }
+                    } else {
+                        false
+                    }
+                }.getOrDefault(false)
+                Bundle().apply {
+                    putBoolean("active", hasActive)
+                }
+            }
+            METHOD_TODAY_PROXY_TOTAL -> {
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val total = runCatching {
+                    runBlocking(Dispatchers.IO) {
+                        TrafficStatsDao().queryProxyTotalForDate(today)
+                    }
+                }.getOrDefault(0L)
+                Bundle().apply {
+                    putLong("total", total)
+                }
             }
             else -> super.call(method, arg, extras)
         }
@@ -59,6 +94,8 @@ class StatusProvider : ContentProvider() {
 
     companion object {
         const val METHOD_CURRENT_PROFILE = "currentProfile"
+        const val METHOD_HAS_ACTIVE_PROFILE = "hasActiveProfile"
+        const val METHOD_TODAY_PROXY_TOTAL = "todayProxyTotal"
 
         private const val CLASH_SERVICE_RUNNING_FILE = "service_running.lock"
 

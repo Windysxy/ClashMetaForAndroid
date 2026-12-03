@@ -115,6 +115,7 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
             SuperIslandHelper.applySuperIsland(
                 context = service,
                 builder = nativeBuilder,
+                displayMode = store.superIslandDisplayMode,
                 proxyUpNow = split.proxyUpNow,
                 proxyDownNow = split.proxyDownNow,
                 proxyUpTotal = split.proxyUpTotal,

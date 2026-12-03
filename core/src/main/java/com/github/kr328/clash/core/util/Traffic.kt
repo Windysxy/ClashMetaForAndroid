@@ -24,10 +24,10 @@ fun formatTrafficBytes(bytes: Long): String {
     val gb = mb * 1024.0
     val tb = gb * 1024.0
     return when {
-        safe >= tb -> String.format(java.util.Locale.US, "%.2f TiB", safe / tb)
-        safe >= gb -> String.format(java.util.Locale.US, "%.2f GiB", safe / gb)
-        safe >= mb -> String.format(java.util.Locale.US, "%.2f MiB", safe / mb)
-        safe >= kb -> String.format(java.util.Locale.US, "%.2f KiB", safe / kb)
+        safe >= tb -> String.format(java.util.Locale.US, "%.1f TB", safe / tb)
+        safe >= gb -> String.format(java.util.Locale.US, "%.1f GB", safe / gb)
+        safe >= mb -> String.format(java.util.Locale.US, "%.1f MB", safe / mb)
+        safe >= kb -> String.format(java.util.Locale.US, "%.1f KB", safe / kb)
         else -> "$safe B"
     }
 }
@@ -37,17 +37,17 @@ private fun trafficString(scaled: Long): String {
         scaled > 1024 * 1024 * 1024 * 100L -> {
             val data = scaled / 1024 / 1024 / 1024
 
-            String.format("%.2f GiB", data.toFloat() / 100)
+            String.format("%.1f GB", data.toFloat() / 100)
         }
         scaled > 1024 * 1024 * 100L -> {
             val data = scaled / 1024 / 1024
 
-            String.format("%.2f MiB", data.toFloat() / 100)
+            String.format("%.1f MB", data.toFloat() / 100)
         }
         scaled > 1024 * 100L -> {
             val data = scaled / 1024
 
-            String.format("%.2f KiB", data.toFloat() / 100)
+            String.format("%.1f KB", data.toFloat() / 100)
         }
         else -> {
             "$scaled Bytes"

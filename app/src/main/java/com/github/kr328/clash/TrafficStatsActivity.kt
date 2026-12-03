@@ -3,9 +3,12 @@ package com.github.kr328.clash
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import com.github.kr328.clash.common.constants.Intents
+import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.design.R as DesignR
 import com.github.kr328.clash.design.TrafficStatsDesign
@@ -28,6 +31,22 @@ import java.util.concurrent.TimeUnit
 
 class TrafficStatsActivity : BaseActivity<TrafficStatsDesign>() {
     private val openCurrentSessionSignals = Channel<Unit>(Channel.CONFLATED)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (isTaskRoot) {
+                    startActivity(
+                        MainActivity::class.intent.addFlags(
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        )
+                    )
+                }
+                finish()
+            }
+        })
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
