@@ -36,4 +36,9 @@
     <string name="floating_traffic_permission_required">Please grant "Display over other apps" permission to enable floating window</string>
     <string name="floating_traffic_enabled">Floating traffic window enabled</string>
     <string name="floating_traffic_disabled">Floating traffic window disabled</string>
+    <string name="super_island_traffic_title">Xiaomi Super Island Traffic</string>
+    <string name="super_island_traffic_desc">Keep live proxy speed and session total on Xiaomi Super Island / Android Live Updates while running</string>
+    <string name="super_island_enabled">Super Island traffic enabled</string>
+    <string name="super_island_disabled">Super Island traffic disabled</string>
+    <string name="super_island_permission_tip">Please allow Live Updates / Focus Notification in system notification settings</string>
 </resources>

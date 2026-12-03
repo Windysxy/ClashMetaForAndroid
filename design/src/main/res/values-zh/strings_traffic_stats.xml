@@ -36,4 +36,9 @@
     <string name="floating_traffic_permission_required">请先授予「显示在其他应用上层」悬浮窗权限</string>
     <string name="floating_traffic_enabled">已开启流量悬浮窗</string>
     <string name="floating_traffic_disabled">已关闭流量悬浮窗</string>
+    <string name="super_island_traffic_title">小米超级岛常驻流量</string>
+    <string name="super_island_traffic_desc">开启代理时通过小米超级岛与系统实时更新常驻显示代理速率及本次用量</string>
+    <string name="super_island_enabled">已开启超级岛常驻流量</string>
+    <string name="super_island_disabled">已关闭超级岛常驻流量</string>
+    <string name="super_island_permission_tip">请在系统通知设置中允许「实时更新 / 超级岛焦点通知」以获得最佳展示</string>
 </resources>

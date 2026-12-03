@@ -85,4 +85,9 @@ class ServiceStore(context: Context) {
         key = "floating_window_y",
         defaultValue = -1
     )
+
+    var superIslandTraffic by store.boolean(
+        key = "super_island_traffic",
+        defaultValue = false
+    )
 }

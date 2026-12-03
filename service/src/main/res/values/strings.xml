@@ -2,9 +2,14 @@
     <!-- from https://github.com/shadowsocks/shadowsocks-android/blob/master/core/src/main/res/values/strings.xml -->
     <string name="clash_notification_content" translatable="false">"%1$s↑\t%2$s↓"</string>
     <string name="clash_notification_proxy_speed">Proxy: %1$s↑  %2$s↓</string>
+    <string name="clash_notification_proxy_inline">Proxy %1$s↑ %2$s↓ · Session %3$s</string>
     <string name="clash_notification_proxy_session_sub">Session proxy: %1$s</string>
     <string name="clash_notification_proxy_expanded">Proxy speed: %1$s↑  %2$s↓\nSession proxy: %3$s (%4$s↑  %5$s↓)</string>
+    <string name="clash_notification_action_details">Traffic Details</string>
     <string name="clash_floating_proxy_total">Proxy %1$s</string>
+    <string name="clash_service_island_channel">Clash Super Island</string>
+    <string name="clash_island_speed_label">Proxy Speed</string>
+    <string name="clash_island_total_label">Session Proxy</string>
 
     <string name="clash_service_status_channel">Clash Status</string>
     <string name="profile_service_status">Profile Service Status</string>

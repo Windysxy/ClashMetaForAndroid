@@ -24,6 +24,7 @@ class AppSettingsDesign(
     enum class Request {
         ReCreateAllActivities,
         ToggleFloatingWindow,
+        ToggleSuperIsland,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -108,6 +109,17 @@ class AppSettingsDesign(
             ) {
                 listener = OnChangedListener {
                     requests.trySend(Request.ToggleFloatingWindow)
+                }
+            }
+
+            switch(
+                value = srvStore::superIslandTraffic,
+                icon = R.drawable.ic_baseline_flash_on,
+                title = R.string.super_island_traffic_title,
+                summary = R.string.super_island_traffic_desc,
+            ) {
+                listener = OnChangedListener {
+                    requests.trySend(Request.ToggleSuperIsland)
                 }
             }
         }

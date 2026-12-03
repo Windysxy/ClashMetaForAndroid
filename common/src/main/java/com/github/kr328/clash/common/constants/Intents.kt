@@ -24,6 +24,7 @@ object Intents {
     val ACTION_PROFILE_LOADED = "$packageName.intent.action.PROFILE_LOADED"
     val ACTION_OVERRIDE_CHANGED = "$packageName.intent.action.OVERRIDE_CHANGED"
     val ACTION_FLOATING_WINDOW_CHANGED = "$packageName.intent.action.FLOATING_WINDOW_CHANGED"
+    val ACTION_SUPER_ISLAND_CHANGED = "$packageName.intent.action.SUPER_ISLAND_CHANGED"
 
     const val EXTRA_STOP_REASON = "stop_reason"
     const val EXTRA_UUID = "uuid"

@@ -54,6 +54,12 @@ fun Context.sendFloatingWindowChanged() {
     sendBroadcastSelf(intent)
 }
 
+fun Context.sendSuperIslandChanged() {
+    val intent = Intent(Intents.ACTION_SUPER_ISLAND_CHANGED)
+
+    sendBroadcastSelf(intent)
+}
+
 fun Context.sendServiceRecreated() {
     sendBroadcastSelf(Intent(Intents.ACTION_SERVICE_RECREATED))
 }

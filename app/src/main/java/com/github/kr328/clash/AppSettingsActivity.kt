@@ -12,8 +12,10 @@ import com.github.kr328.clash.design.R as DesignR
 import com.github.kr328.clash.design.model.Behavior
 import com.github.kr328.clash.design.store.UiStore.Companion.mainActivityAlias
 import com.github.kr328.clash.design.ui.ToastDuration
+import com.github.kr328.clash.service.clash.module.SuperIslandHelper
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.sendFloatingWindowChanged
+import com.github.kr328.clash.service.util.sendSuperIslandChanged
 import com.github.kr328.clash.util.ApplicationObserver
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.selects.select
@@ -76,6 +78,36 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
                                         DesignR.string.floating_traffic_enabled
                                     else
                                         DesignR.string.floating_traffic_disabled,
+                                    ToastDuration.Short,
+                                )
+                            }
+                        }
+                        AppSettingsDesign.Request.ToggleSuperIsland -> {
+                            sendSuperIslandChanged()
+                            if (srvStore.superIslandTraffic) {
+                                val promotedOk = SuperIslandHelper.canPostPromotedNotifications(this@AppSettingsActivity)
+                                val focusOk = SuperIslandHelper.canShowXiaomiFocus(this@AppSettingsActivity)
+                                if (Build.VERSION.SDK_INT >= 36 && !promotedOk && !focusOk) {
+                                    design.showToast(
+                                        DesignR.string.super_island_permission_tip,
+                                        ToastDuration.Long,
+                                    )
+                                    runCatching {
+                                        startActivityForResult(
+                                            ActivityResultContracts.StartActivityForResult(),
+                                            SuperIslandHelper.createPromotionSettingsIntent(this@AppSettingsActivity),
+                                        )
+                                    }
+                                    sendSuperIslandChanged()
+                                } else {
+                                    design.showToast(
+                                        DesignR.string.super_island_enabled,
+                                        ToastDuration.Short,
+                                    )
+                                }
+                            } else {
+                                design.showToast(
+                                    DesignR.string.super_island_disabled,
                                     ToastDuration.Short,
                                 )
                             }

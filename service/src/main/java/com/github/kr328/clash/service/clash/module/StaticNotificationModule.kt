@@ -54,13 +54,26 @@ class StaticNotificationModule(service: Service) : Module<Unit>(service) {
 
     companion object {
         const val CHANNEL_ID = "clash_status_channel"
+        const val CHANNEL_ID_ISLAND = "clash_super_island_channel"
 
         fun createNotificationChannel(service: Service) {
-            NotificationManagerCompat.from(service).createNotificationChannel(
+            val nm = NotificationManagerCompat.from(service)
+            nm.createNotificationChannel(
                 NotificationChannelCompat.Builder(
                     CHANNEL_ID,
                     NotificationManagerCompat.IMPORTANCE_LOW
                 ).setName(service.getText(R.string.clash_service_status_channel)).build()
+            )
+            nm.createNotificationChannel(
+                NotificationChannelCompat.Builder(
+                    CHANNEL_ID_ISLAND,
+                    NotificationManagerCompat.IMPORTANCE_DEFAULT
+                )
+                    .setName(service.getText(R.string.clash_service_island_channel))
+                    .setSound(null, null)
+                    .setVibrationEnabled(false)
+                    .setLightsEnabled(false)
+                    .build()
             )
         }
 
