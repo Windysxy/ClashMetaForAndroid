@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "project": "ClashMetaForAndroid",
+  "package": "com.github.metacubex.clash.alpha",
+  "debug_scheme": "app-debug://clash",
+  "bridge_uri": "content://com.github.metacubex.clash.alpha.debug",
+  "fast_build_cmd": "JAVA_HOME=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\" ./gradlew :app:assembleAlphaDebug -PfastAbi=arm64-v8a -x downloadGeoFiles",
+  "release_build_cmd": "JAVA_HOME=\"/Applications/Android Studio.app/Contents/jbr/Contents/Home\" ./gradlew :app:assembleAlphaRelease -x downloadGeoFiles",
+  "routes": [
+    { "uri": "app-debug://clash/main", "target": "MainActivity", "description": "Home dashboard" },
+    { "uri": "app-debug://clash/settings", "target": "SettingsActivity", "description": "Top-level settings menu" },
+    { "uri": "app-debug://clash/app_settings", "target": "AppSettingsActivity", "description": "App settings (Super Island, widget interval, floating window)" },
+    { "uri": "app-debug://clash/network_settings", "target": "NetworkSettingsActivity", "description": "Network & TUN settings" },
+    { "uri": "app-debug://clash/override_settings", "target": "OverrideSettingsActivity", "description": "Override settings" },
+    { "uri": "app-debug://clash/meta_settings", "target": "MetaFeatureSettingsActivity", "description": "Meta feature settings" },
+    { "uri": "app-debug://clash/traffic_stats", "target": "TrafficStatsActivity", "params": ["open_current=true|false"], "description": "Traffic statistics (optional open_current=true opens current session detail)" },
+    { "uri": "app-debug://clash/nodes", "target": "NodesActivity", "description": "Dedicated Nodes & subscriptions manager" },
+    { "uri": "app-debug://clash/profiles", "target": "ProfilesActivity", "description": "Profiles list" },
+    { "uri": "app-debug://clash/proxy", "target": "ProxyActivity", "description": "Proxy groups & node selector" },
+    { "uri": "app-debug://clash/providers", "target": "ProvidersActivity", "description": "Proxy/rule providers" },
+    { "uri": "app-debug://clash/logs", "target": "LogsActivity", "description": "Core logs" },
+    { "uri": "app-debug://clash/help", "target": "HelpActivity", "description": "Help page" }
+  ],
+  "bridge_methods": [
+    {
+      "method": "state",
+      "command": "adb shell content call --uri content://com.github.metacubex.clash.alpha.debug --method state",
+      "description": "Dump safe JSON snapshot of running status, active profile, today proxy bytes, selected node, Super Island mode, and widget settings"
+    },
+    {
+      "method": "set_pref",
+      "command": "adb shell content call --uri content://com.github.metacubex.clash.alpha.debug --method set_pref --arg super_island_mode=IconOnly",
+      "supported_keys": ["super_island_mode", "super_island_traffic", "widget_refresh_interval_sec", "dark_mode"],
+      "description": "Mutate safe UI/service settings live without clicking through settings menus"
+    },
+    {
+      "method": "routes",
+      "command": "adb shell content call --uri content://com.github.metacubex.clash.alpha.debug --method routes",
+      "description": "List all registered DebugRouterActivity routes"
+    }
+  ],
+  "key_test_ids": [
+    "widget_header_area",
+    "widget_toggle_btn",
+    "widget_body_area",
+    "activity_bar_close_view",
+    "switch_view"
+  ]
+}

@@ -64,13 +64,16 @@ subprojects {
             resValue("string", "release_name", "v$versionName")
             resValue("integer", "release_code", "$versionCode")
 
+            val fastAbi = (rootProject.findProperty("fastAbi") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            val activeAbis = if (fastAbi != null) listOf(fastAbi) else listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+
             ndk {
-                abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                abiFilters += activeAbis
             }
 
             externalNativeBuild {
                 cmake {
-                    abiFilters("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                    abiFilters(*activeAbis.toTypedArray())
                 }
             }
 
@@ -183,12 +186,18 @@ subprojects {
         if (isApp) {
             this as AppExtension
 
+            val fastAbi = (rootProject.findProperty("fastAbi") as? String)?.trim()?.takeIf { it.isNotEmpty() }
+
             splits {
                 abi {
-                    isEnable = true
-                    isUniversalApk = true
-                    reset()
-                    include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                    if (fastAbi != null) {
+                        isEnable = false
+                    } else {
+                        isEnable = true
+                        isUniversalApk = true
+                        reset()
+                        include("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+                    }
                 }
             }
         }
