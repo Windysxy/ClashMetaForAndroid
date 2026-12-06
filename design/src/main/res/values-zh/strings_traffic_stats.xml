@@ -70,4 +70,10 @@
     <string name="format_traffic_domain_header_summary">%1$s · 代理 %2$s（↑ %3$s · ↓ %4$s）</string>
     <string name="traffic_domain_empty">暂无该应用的域名代理流量记录</string>
     <string name="traffic_domain_session_scope">本次会话</string>
+    <string name="lan_dashboard_title">局域网实时流量看板</string>
+    <string name="lan_dashboard_desc">开启代理时在局域网提供实时网页监控（端口 19090），手机浏览器打开即可查看速率与各应用代理用量</string>
+    <string name="format_lan_dashboard_running_url">手机浏览器访问：%1$s</string>
+    <string name="format_lan_dashboard_enabled">已开启局域网看板：%1$s</string>
+    <string name="lan_dashboard_enabled_no_ip">已开启局域网流量看板（端口 19090）</string>
+    <string name="lan_dashboard_disabled">已关闭局域网流量看板</string>
 </resources>

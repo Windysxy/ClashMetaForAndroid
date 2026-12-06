@@ -310,5 +310,9 @@ class TrafficStatsModule(service: Service) : Module<Unit>(service) {
         fun flushActiveNow() {
             activeInstance?.flushNow(markInactive = false)
         }
+
+        fun activeSessionId(): Long {
+            return activeInstance?.sessionId ?: -1L
+        }
     }
 }

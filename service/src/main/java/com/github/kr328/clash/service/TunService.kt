@@ -44,6 +44,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         install(SuspendModule(self))
         install(FloatingTrafficModule(self))
         val trafficStats = install(TrafficStatsModule(self))
+        install(LanDashboardModule(self))
         val widgetUpdate = install(WidgetUpdateModule(self))
 
         try {

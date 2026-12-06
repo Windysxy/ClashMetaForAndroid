@@ -15,9 +15,11 @@ import com.github.kr328.clash.design.R as DesignR
 import com.github.kr328.clash.design.model.Behavior
 import com.github.kr328.clash.design.store.UiStore.Companion.mainActivityAlias
 import com.github.kr328.clash.design.ui.ToastDuration
+import com.github.kr328.clash.service.clash.module.LanDashboardModule
 import com.github.kr328.clash.service.clash.module.SuperIslandHelper
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.service.util.sendFloatingWindowChanged
+import com.github.kr328.clash.service.util.sendLanDashboardChanged
 import com.github.kr328.clash.service.util.sendSuperIslandChanged
 import com.github.kr328.clash.service.util.sendWidgetSettingsChanged
 import com.github.kr328.clash.util.ApplicationObserver
@@ -112,6 +114,28 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
                             } else {
                                 design.showToast(
                                     DesignR.string.super_island_disabled,
+                                    ToastDuration.Short,
+                                )
+                            }
+                        }
+                        AppSettingsDesign.Request.ToggleLanDashboard -> {
+                            sendLanDashboardChanged()
+                            if (srvStore.lanTrafficDashboard) {
+                                val url = LanDashboardModule.buildDashboardUrl()
+                                if (url != null) {
+                                    design.showToast(
+                                        getString(DesignR.string.format_lan_dashboard_enabled, url),
+                                        ToastDuration.Long,
+                                    )
+                                } else {
+                                    design.showToast(
+                                        DesignR.string.lan_dashboard_enabled_no_ip,
+                                        ToastDuration.Short,
+                                    )
+                                }
+                            } else {
+                                design.showToast(
+                                    DesignR.string.lan_dashboard_disabled,
                                     ToastDuration.Short,
                                 )
                             }

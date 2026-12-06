@@ -1,6 +1,9 @@
 package com.github.kr328.clash.service.store
 
+import android.app.UiModeManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import com.github.kr328.clash.common.store.Store
 import com.github.kr328.clash.common.store.asStoreProvider
 import com.github.kr328.clash.service.PreferenceProvider
@@ -101,5 +104,16 @@ class ServiceStore(context: Context) {
     var widgetRefreshIntervalSec by store.int(
         key = "widget_refresh_interval_sec",
         defaultValue = 2
+    )
+
+    private val defaultLanDashboard: Boolean = runCatching {
+        val uiMode = (context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager)?.currentModeType
+        uiMode == Configuration.UI_MODE_TYPE_TELEVISION ||
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }.getOrDefault(false)
+
+    var lanTrafficDashboard by store.boolean(
+        key = "lan_traffic_dashboard",
+        defaultValue = defaultLanDashboard
     )
 }

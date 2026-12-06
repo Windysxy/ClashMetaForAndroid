@@ -26,6 +26,7 @@ object Intents {
     val ACTION_FLOATING_WINDOW_CHANGED = "$packageName.intent.action.FLOATING_WINDOW_CHANGED"
     val ACTION_SUPER_ISLAND_CHANGED = "$packageName.intent.action.SUPER_ISLAND_CHANGED"
     val ACTION_WIDGET_SETTINGS_CHANGED = "$packageName.intent.action.WIDGET_SETTINGS_CHANGED"
+    val ACTION_LAN_DASHBOARD_CHANGED = "$packageName.intent.action.LAN_DASHBOARD_CHANGED"
     val ACTION_WIDGET_TOGGLE = "$packageName.intent.action.WIDGET_TOGGLE"
     val ACTION_WIDGET_REFRESH = "$packageName.intent.action.WIDGET_REFRESH"
 

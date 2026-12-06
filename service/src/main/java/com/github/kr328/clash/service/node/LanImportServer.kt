@@ -1,6 +1,7 @@
 package com.github.kr328.clash.service.node
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +24,9 @@ class LanImportServer private constructor(
     private val token: String,
     val received: CompletableDeferred<String>,
 ) : Closeable {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> }
+    )
     private var acceptJob: Job? = null
 
     private fun startAcceptLoop() {
@@ -31,7 +34,7 @@ class LanImportServer private constructor(
             while (isActive && !serverSocket.isClosed && !received.isCompleted) {
                 val client = runCatching { serverSocket.accept() }.getOrNull() ?: break
                 launch {
-                    handleClient(client)
+                    runCatching { handleClient(client) }
                 }
             }
         }

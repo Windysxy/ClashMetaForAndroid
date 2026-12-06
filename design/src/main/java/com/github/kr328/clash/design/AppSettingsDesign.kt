@@ -12,6 +12,7 @@ import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.isTelevision
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
+import com.github.kr328.clash.service.clash.module.LanDashboardModule
 import com.github.kr328.clash.service.model.SuperIslandDisplayMode
 import com.github.kr328.clash.service.store.ServiceStore
 
@@ -27,6 +28,7 @@ class AppSettingsDesign(
         ReCreateAllActivities,
         ToggleFloatingWindow,
         ToggleSuperIsland,
+        ToggleLanDashboard,
         SuperIslandModeChanged,
         WidgetSettingsChanged,
         PinTrafficCardWidget,
@@ -110,6 +112,27 @@ class AppSettingsDesign(
                 summary = R.string.show_traffic_summary
             ) {
                 enabled = !running
+            }
+
+            switch(
+                value = srvStore::lanTrafficDashboard,
+                icon = R.drawable.ic_baseline_view_list,
+                title = R.string.lan_dashboard_title,
+                summary = R.string.lan_dashboard_desc,
+            ) {
+                val updateSummary = {
+                    val url = LanDashboardModule.buildDashboardUrl()
+                    summary = if (srvStore.lanTrafficDashboard && url != null) {
+                        context.getString(R.string.format_lan_dashboard_running_url, url)
+                    } else {
+                        context.getString(R.string.lan_dashboard_desc)
+                    }
+                }
+                updateSummary()
+                listener = OnChangedListener {
+                    updateSummary()
+                    requests.trySend(Request.ToggleLanDashboard)
+                }
             }
 
             if (!isTv) {

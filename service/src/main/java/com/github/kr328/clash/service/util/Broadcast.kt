@@ -66,6 +66,12 @@ fun Context.sendWidgetSettingsChanged() {
     sendBroadcastSelf(intent)
 }
 
+fun Context.sendLanDashboardChanged() {
+    val intent = Intent(Intents.ACTION_LAN_DASHBOARD_CHANGED)
+
+    sendBroadcastSelf(intent)
+}
+
 fun Context.sendServiceRecreated() {
     sendBroadcastSelf(Intent(Intents.ACTION_SERVICE_RECREATED))
 }

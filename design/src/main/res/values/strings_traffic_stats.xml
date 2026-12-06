@@ -70,4 +70,10 @@
     <string name="format_traffic_domain_header_summary">%1$s · Proxy %2$s (↑ %3$s · ↓ %4$s)</string>
     <string name="traffic_domain_empty">No per-domain proxy traffic recorded yet</string>
     <string name="traffic_domain_session_scope">This session</string>
+    <string name="lan_dashboard_title">LAN Live Traffic Dashboard</string>
+    <string name="lan_dashboard_desc">Expose a live LAN web dashboard (port 19090) while running so your phone browser can monitor real-time proxy speed and per-app usage</string>
+    <string name="format_lan_dashboard_running_url">Open on phone: %1$s</string>
+    <string name="format_lan_dashboard_enabled">LAN dashboard enabled: %1$s</string>
+    <string name="lan_dashboard_enabled_no_ip">LAN traffic dashboard enabled (port 19090)</string>
+    <string name="lan_dashboard_disabled">LAN traffic dashboard disabled</string>
 </resources>
