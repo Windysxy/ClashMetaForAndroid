@@ -8,10 +8,14 @@ import android.os.Bundle
 import com.github.kr328.clash.design.model.DarkMode
 import com.github.kr328.clash.design.store.UiStore
 import com.github.kr328.clash.remote.StatusClient
+import com.github.kr328.clash.service.clash.module.LanDashboardModule
 import com.github.kr328.clash.service.model.SuperIslandDisplayMode
 import com.github.kr328.clash.service.store.ServiceStore
+import com.github.kr328.clash.service.util.sendLanDashboardChanged
 import com.github.kr328.clash.service.util.sendSuperIslandChanged
 import com.github.kr328.clash.service.util.sendWidgetSettingsChanged
+import com.github.kr328.clash.service.vps.KiwiVmConfigStore
+import com.github.kr328.clash.service.widget.VpsWidgetRenderer
 import com.github.kr328.clash.service.widget.WidgetRenderer
 import org.json.JSONArray
 import org.json.JSONObject
@@ -30,9 +34,10 @@ class DebugBridgeProvider : ContentProvider() {
                 put("ok", true)
                 put("routes", JSONArray(DebugRouterActivity.SUPPORTED_ROUTES))
             }
+            "verify_widget_matrix" -> WidgetMatrixVerifier.run(ctx, arg)
             else -> JSONObject().apply {
                 put("ok", false)
-                put("error", "Unknown debug method: $method (supported: state, set_pref, routes)")
+                put("error", "Unknown debug method: $method (supported: state, set_pref, routes, verify_widget_matrix)")
             }
         }
         return Bundle().apply {
@@ -44,6 +49,10 @@ class DebugBridgeProvider : ContentProvider() {
         val status = StatusClient(ctx)
         val srvStore = ServiceStore(ctx)
         val uiStore = UiStore(ctx)
+        val vpsStore = KiwiVmConfigStore(ctx)
+        val vpsAccounts = vpsStore.loadAccounts()
+        val vpsSelected = vpsStore.resolveSelectedAccount(vpsAccounts)
+        val vpsCached = vpsSelected?.let { vpsStore.loadSnapshot(it.id) }
         val currentProfile = status.currentProfile()
 
         return JSONObject().apply {
@@ -58,9 +67,14 @@ class DebugBridgeProvider : ContentProvider() {
             put("super_island_mode", srvStore.superIslandDisplayMode.name)
             put("widget_refresh_interval_sec", srvStore.widgetRefreshIntervalSec)
             put("floating_traffic_window", srvStore.floatingTrafficWindow)
+            put("lan_traffic_dashboard", srvStore.lanTrafficDashboard)
+            put("lan_dashboard_port", LanDashboardModule.DEFAULT_PORT)
             put("dynamic_notification", srvStore.dynamicNotification)
             put("dark_mode", uiStore.darkMode.name)
             put("enable_vpn", uiStore.enableVpn)
+            put("vps_configured_count", vpsAccounts.size)
+            put("vps_has_cached_snapshot", vpsCached != null)
+            put("has_vps_widget", VpsWidgetRenderer.hasAnyWidget(ctx))
         }
     }
 
@@ -85,6 +99,10 @@ class DebugBridgeProvider : ContentProvider() {
                 "widget_refresh_interval_sec" -> {
                     srvStore.widgetRefreshIntervalSec = value.toInt().coerceIn(1, 30)
                     ctx.sendWidgetSettingsChanged()
+                }
+                "lan_traffic_dashboard" -> {
+                    srvStore.lanTrafficDashboard = value.toBooleanStrict()
+                    ctx.sendLanDashboardChanged()
                 }
                 "dark_mode" -> {
                     uiStore.darkMode = DarkMode.valueOf(value)

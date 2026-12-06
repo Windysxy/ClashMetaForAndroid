@@ -16,6 +16,7 @@ import com.github.kr328.clash.ProvidersActivity
 import com.github.kr328.clash.ProxyActivity
 import com.github.kr328.clash.SettingsActivity
 import com.github.kr328.clash.TrafficStatsActivity
+import com.github.kr328.clash.VpsStatusActivity
 import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.log.Log
 
@@ -40,6 +41,7 @@ class DebugRouterActivity : Activity() {
                 }
             }
             "nodes" -> Intent(this, NodesActivity::class.java)
+            "vps_status" -> Intent(this, VpsStatusActivity::class.java)
             "profiles" -> Intent(this, ProfilesActivity::class.java)
             "proxy" -> Intent(this, ProxyActivity::class.java)
             "providers" -> Intent(this, ProvidersActivity::class.java)
@@ -74,6 +76,7 @@ class DebugRouterActivity : Activity() {
             "app-debug://clash/override_settings",
             "app-debug://clash/meta_settings",
             "app-debug://clash/traffic_stats?open_current=true",
+            "app-debug://clash/vps_status",
             "app-debug://clash/nodes",
             "app-debug://clash/profiles",
             "app-debug://clash/proxy",

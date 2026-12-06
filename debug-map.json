@@ -14,6 +14,7 @@
     { "uri": "app-debug://clash/override_settings", "target": "OverrideSettingsActivity", "description": "Override settings" },
     { "uri": "app-debug://clash/meta_settings", "target": "MetaFeatureSettingsActivity", "description": "Meta feature settings" },
     { "uri": "app-debug://clash/traffic_stats", "target": "TrafficStatsActivity", "params": ["open_current=true|false"], "description": "Traffic statistics (optional open_current=true opens current session detail)" },
+    { "uri": "app-debug://clash/vps_status", "target": "VpsStatusActivity", "description": "BandwagonHost KiwiVM VPS bandwidth & live status monitor" },
     { "uri": "app-debug://clash/nodes", "target": "NodesActivity", "description": "Dedicated Nodes & subscriptions manager" },
     { "uri": "app-debug://clash/profiles", "target": "ProfilesActivity", "description": "Profiles list" },
     { "uri": "app-debug://clash/proxy", "target": "ProxyActivity", "description": "Proxy groups & node selector" },
@@ -30,13 +31,18 @@
     {
       "method": "set_pref",
       "command": "adb shell content call --uri content://com.github.metacubex.clash.alpha.debug --method set_pref --arg super_island_mode=IconOnly",
-      "supported_keys": ["super_island_mode", "super_island_traffic", "widget_refresh_interval_sec", "dark_mode"],
+      "supported_keys": ["super_island_mode", "super_island_traffic", "widget_refresh_interval_sec", "lan_traffic_dashboard", "dark_mode"],
       "description": "Mutate safe UI/service settings live without clicking through settings menus"
     },
     {
       "method": "routes",
       "command": "adb shell content call --uri content://com.github.metacubex.clash.alpha.debug --method routes",
       "description": "List all registered DebugRouterActivity routes"
+    },
+    {
+      "method": "verify_widget_matrix",
+      "command": "adb shell content call --uri content://com.github.metacubex.clash.alpha.debug --method verify_widget_matrix --arg theme=dark",
+      "description": "Render and audit VPS widget RemoteViews across 12 phone/foldable/tablet sizes, asserting 0 collapse, 0 overflow, 0 vertical text clip, and 0 critical ellipsis, and saving a labeled contact-sheet PNG"
     }
   ],
   "key_test_ids": [
@@ -44,6 +50,11 @@
     "widget_toggle_btn",
     "widget_body_area",
     "activity_bar_close_view",
-    "switch_view"
+    "switch_view",
+    "card_vps_status",
+    "btn_vps_setup",
+    "vps_refresh_view",
+    "vps_widget_refresh_btn",
+    "vps_widget_body_area"
   ]
 }
