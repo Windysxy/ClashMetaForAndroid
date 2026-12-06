@@ -29,6 +29,7 @@ object Intents {
     val ACTION_LAN_DASHBOARD_CHANGED = "$packageName.intent.action.LAN_DASHBOARD_CHANGED"
     val ACTION_WIDGET_TOGGLE = "$packageName.intent.action.WIDGET_TOGGLE"
     val ACTION_WIDGET_REFRESH = "$packageName.intent.action.WIDGET_REFRESH"
+    val ACTION_VPS_WIDGET_REFRESH = "$packageName.intent.action.VPS_WIDGET_REFRESH"
 
     const val EXTRA_STOP_REASON = "stop_reason"
     const val EXTRA_UUID = "uuid"

@@ -34,6 +34,7 @@ class AppSettingsDesign(
         PinTrafficCardWidget,
         PinCompactWidget,
         PinMiniWidget,
+        PinVpsWidget,
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -218,6 +219,16 @@ class AppSettingsDesign(
                 ) {
                     clicked {
                         requests.trySend(Request.PinMiniWidget)
+                    }
+                }
+
+                clickable(
+                    title = R.string.widget_add_vps_title,
+                    icon = R.drawable.ic_baseline_cloud,
+                    summary = R.string.widget_add_vps_desc,
+                ) {
+                    clicked {
+                        requests.trySend(Request.PinVpsWidget)
                     }
                 }
             }

@@ -56,6 +56,8 @@
     <string name="widget_add_compact_desc">Slim live traffic bar with one-tap toggle</string>
     <string name="widget_add_mini_title">Add 1×1 Quick Tile Widget</string>
     <string name="widget_add_mini_desc">Compact 1×1 square tile with toggle, proxy total and live speed</string>
+    <string name="widget_add_vps_title">Add VPS Status Widget</string>
+    <string name="widget_add_vps_desc">Adaptive phone &amp; tablet card for BandwagonHost monthly bandwidth, reset countdown and live load</string>
     <string name="widget_pin_requested">Widget add request sent to launcher</string>
     <string name="widget_pin_unsupported">Current launcher does not support in-app pinning; please add it from Android Widgets on your home screen</string>
     <string name="nodes_lan_qr_import">Scan QR to Import (Phone → TV)</string>

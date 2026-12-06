@@ -29,4 +29,25 @@
     <string name="format_widget_compact_running">Proxy %1$s · Direct %2$s</string>
     <string name="format_widget_node">Node: %1$s</string>
     <string name="widget_no_node">Default profile</string>
+    <string name="widget_vps_label">ClashMeta VPS Status</string>
+    <string name="widget_vps_description">Monitor BandwagonHost monthly bandwidth quota, remaining traffic, reset countdown, load &amp; resources on phone and tablet</string>
+    <string name="widget_vps_title_default">VPS Monitor</string>
+    <string name="widget_vps_unconfigured">Not configured</string>
+    <string name="widget_vps_tap_to_setup">Tap to configure KiwiVM API</string>
+    <string name="widget_vps_btn_refresh">Refresh</string>
+    <string name="widget_vps_btn_refreshing">…</string>
+    <string name="widget_vps_label_monthly">Monthly Quota</string>
+    <string name="widget_vps_label_remaining">Remaining</string>
+    <string name="widget_vps_label_load">Load</string>
+    <string name="widget_vps_label_ram">Memory</string>
+    <string name="widget_vps_label_disk">Disk</string>
+    <string name="widget_vps_label_reset">Next Reset</string>
+    <string name="format_widget_vps_of">/ %1$s</string>
+    <string name="format_widget_vps_reset_days">Resets in %1$dd</string>
+    <string name="widget_vps_reset_today">Resets today</string>
+    <string name="format_widget_vps_updated">Updated %1$s</string>
+    <string name="widget_vps_loading_data">Tap refresh to load</string>
+    <string name="widget_vps_alert_throttled">⚠ Throttled</string>
+    <string name="widget_vps_alert_suspended">⚠ Suspended</string>
+    <string name="widget_vps_alert_nullroute">⚠ Nullrouted</string>
 </resources>

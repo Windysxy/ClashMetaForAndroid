@@ -56,6 +56,8 @@
     <string name="widget_add_compact_desc">轻量实时流量条与一键开关</string>
     <string name="widget_add_mini_title">添加 1×1 快捷方卡小部件</string>
     <string name="widget_add_mini_desc">小巧 1×1 方形卡片，一键开关并查看本次代理与实时速率</string>
+    <string name="widget_add_vps_title">添加 VPS 状态小部件</string>
+    <string name="widget_add_vps_desc">自适应手机 4×2 与平板 2×1/2×2/4×2，桌面直看搬瓦工月流量、剩余额度与实时负载</string>
     <string name="widget_pin_requested">已向桌面发送添加请求，请确认添加或返回桌面查看</string>
     <string name="widget_pin_unsupported">当前桌面不支持应用内一键固定，请在桌面双指捏合 → 添加小部件 → 安卓小部件中手动添加</string>
     <string name="nodes_lan_qr_import">手机扫码传订阅</string>

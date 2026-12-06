@@ -155,6 +155,9 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
                         AppSettingsDesign.Request.PinMiniWidget -> {
                             pinWidget(design, Components.MINI_WIDGET_PROVIDER)
                         }
+                        AppSettingsDesign.Request.PinVpsWidget -> {
+                            pinWidget(design, Components.VPS_WIDGET_PROVIDER)
+                        }
                     }
                 }
             }

@@ -27,6 +27,9 @@
             name="todayProxyTraffic"
             type="String" />
         <variable
+            name="vpsSummary"
+            type="String" />
+        <variable
             name="colorClashStarted"
             type="int" />
         <variable
@@ -135,6 +138,16 @@
                     app:icon="@drawable/ic_baseline_bar_chart"
                     app:subtext="@{@string/format_traffic_today_proxy(todayProxyTraffic)}"
                     app:text="@string/traffic_stats" />
+
+                <com.github.kr328.clash.design.view.LargeActionCard
+                    android:id="@+id/card_vps_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginVertical="@dimen/main_card_margin_vertical"
+                    android:onClick="@{() -> self.request(Request.OpenVpsStatus)}"
+                    app:icon="@drawable/ic_baseline_cloud"
+                    app:subtext="@{vpsSummary}"
+                    app:text="@string/vps_status_title" />
 
                 <com.github.kr328.clash.design.view.LargeActionLabel
                     android:layout_width="match_parent"

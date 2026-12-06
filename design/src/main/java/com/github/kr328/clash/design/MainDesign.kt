@@ -21,6 +21,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
         OpenProfiles,
         OpenNodes,
         OpenTrafficStats,
+        OpenVpsStatus,
         OpenProviders,
         OpenLogs,
         OpenSettings,
@@ -50,6 +51,12 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
     suspend fun setTodayProxyTraffic(bytes: Long) {
         withContext(Dispatchers.Main) {
             binding.todayProxyTraffic = formatTrafficBytes(bytes)
+        }
+    }
+
+    suspend fun setVpsSummary(summary: String) {
+        withContext(Dispatchers.Main) {
+            binding.vpsSummary = summary
         }
     }
 
@@ -97,6 +104,7 @@ class MainDesign(context: Context) : Design<MainDesign.Request>(context) {
     init {
         binding.self = this
         binding.todayProxyTraffic = formatTrafficBytes(0L)
+        binding.vpsSummary = context.getString(R.string.vps_tap_to_configure)
 
         binding.colorClashStarted = context.resolveThemedColor(com.google.android.material.R.attr.colorPrimary)
         binding.colorClashStopped = context.resolveThemedColor(R.attr.colorClashStopped)

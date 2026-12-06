@@ -3,6 +3,9 @@
     <include
         domain="sharedpref"
         path="." />
+    <exclude
+        domain="sharedpref"
+        path="vps_monitor.xml" />
     <include
         domain="database"
         path="." />

@@ -16,21 +16,29 @@ import com.github.kr328.clash.common.constants.Intents
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.design.MainDesign
+import com.github.kr328.clash.design.VpsStatusDesign
 import com.github.kr328.clash.design.ui.ToastDuration
 import com.github.kr328.clash.service.node.NodeConfigManager
+import com.github.kr328.clash.service.vps.KiwiVmClient
+import com.github.kr328.clash.service.vps.KiwiVmConfigStore
+import com.github.kr328.clash.service.widget.VpsWidgetRenderer
 import com.github.kr328.clash.util.startClashService
 import com.github.kr328.clash.util.stopClashService
 import com.github.kr328.clash.util.withClash
 import com.github.kr328.clash.util.withProfile
 import com.github.kr328.clash.core.bridge.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import com.github.kr328.clash.design.R as DesignR
 
 class MainActivity : BaseActivity<MainDesign>() {
+    private var vpsBackgroundRefreshJob: Job? = null
+
     override suspend fun main() {
         val design = MainDesign(this)
 
@@ -67,6 +75,8 @@ class MainActivity : BaseActivity<MainDesign>() {
                             startActivity(NodesActivity::class.intent)
                         MainDesign.Request.OpenTrafficStats ->
                             startActivity(TrafficStatsActivity::class.intent)
+                        MainDesign.Request.OpenVpsStatus ->
+                            startActivity(VpsStatusActivity::class.intent)
                         MainDesign.Request.OpenProviders ->
                             startActivity(ProvidersActivity::class.intent)
                         MainDesign.Request.OpenLogs -> {
@@ -120,6 +130,44 @@ class MainActivity : BaseActivity<MainDesign>() {
 
         val todayProxy = withClash { queryTodayProxyTrafficTotal() }
         setTodayProxyTraffic(todayProxy)
+
+        refreshVpsSummary()
+    }
+
+    private suspend fun MainDesign.refreshVpsSummary() {
+        val vpsStore = KiwiVmConfigStore(this@MainActivity)
+        val (selected, cached) = withContext(Dispatchers.IO) {
+            val acc = vpsStore.resolveSelectedAccount()
+            val snap = acc?.let { vpsStore.loadSnapshot(it.id) }
+            acc to snap
+        }
+
+        if (selected == null) {
+            setVpsSummary(getString(DesignR.string.vps_tap_to_configure))
+            return
+        }
+
+        if (cached != null) {
+            setVpsSummary(VpsStatusDesign.formatHomeSummary(this@MainActivity, cached))
+        } else {
+            setVpsSummary(getString(DesignR.string.vps_configured_tap_to_view))
+        }
+
+        val stale = cached == null || (System.currentTimeMillis() - cached.fetchedAtMs >= 5 * 60 * 1000L)
+        if (stale && vpsBackgroundRefreshJob?.isActive != true) {
+            vpsBackgroundRefreshJob = launch {
+                val res = runCatching {
+                    withContext(Dispatchers.IO) { KiwiVmClient.fetchServiceInfo(selected) }
+                }
+                res.onSuccess { snap ->
+                    withContext(Dispatchers.IO) {
+                        vpsStore.saveSnapshot(snap)
+                        VpsWidgetRenderer.updateAllWidgets(applicationContext)
+                    }
+                    setVpsSummary(VpsStatusDesign.formatHomeSummary(this@MainActivity, snap))
+                }
+            }
+        }
     }
 
     private suspend fun MainDesign.fetchTraffic() {

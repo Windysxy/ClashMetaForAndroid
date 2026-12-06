@@ -18,4 +18,6 @@
     <color name="widget_switch_stop_text">#FFFFFF</color>
     <color name="widget_switch_off_bg">#E5E7EB</color>
     <color name="widget_switch_off_text">#374151</color>
+    <color name="widget_warn">#D97706</color>
+    <color name="widget_danger">#DC2626</color>
 </resources>
