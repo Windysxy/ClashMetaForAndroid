@@ -1,9 +1,17 @@
 name: Build Pre-Release
+
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-pre-release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   BuildPreRelease:
@@ -11,7 +19,7 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
-      
+
       - name: Checkout submodules
         run: git submodule update --init --recursive --force
 
@@ -32,8 +40,8 @@ jobs:
 
       - name: Apply Patches
         run: |
-          cd $(go env GOROOT)
-          for p in $GITHUB_WORKSPACE/.github/patch/*.patch; do patch --verbose -p 1 < "$p"; done
+          cd "$(go env GOROOT)"
+          for p in "$GITHUB_WORKSPACE"/.github/patch/*.patch; do patch --verbose -p 1 < "$p"; done
 
       - uses: actions/cache@v5
         with:
@@ -46,50 +54,80 @@ jobs:
 
       - name: Update CA
         run: |
-          sudo apt-get update && sudo apt-get install ca-certificates
+          sudo apt-get update && sudo apt-get install -y ca-certificates
           sudo update-ca-certificates
           cp -f /etc/ssl/certs/ca-certificates.crt core/src/foss/golang/clash/component/ca/ca-certificates.crt
 
-      - name: Signing properties
+      - name: Configure Signing (optional)
         env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          touch signing.properties
-          echo keystore.password="$SIGNING_STORE_PASSWORD" > signing.properties
-          echo key.alias="$SIGNING_KEY_ALIAS" >> signing.properties
-          echo key.password="$SIGNING_KEY_PASSWORD" >> signing.properties
-            
-          echo "cat signing.properties"
-          cat signing.properties
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ] && [ -n "$SIGNING_STORE_PASSWORD" ] && [ -n "$SIGNING_KEY_ALIAS" ] && [ -n "$SIGNING_KEY_PASSWORD" ]; then
+            echo "Using custom release keystore from repository secrets."
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > release.keystore
+            {
+              echo "keystore.password=$SIGNING_STORE_PASSWORD"
+              echo "key.alias=$SIGNING_KEY_ALIAS"
+              echo "key.password=$SIGNING_KEY_PASSWORD"
+            } > signing.properties
+          else
+            echo "Custom signing secrets not configured; falling back to default installable APK signing."
+            rm -f signing.properties
+          fi
 
       - name: Pre-release Build
-        if: success()
-        run: ./gradlew --no-daemon app:assembleAlphaRelease
+        run: ./gradlew --no-daemon :app:assembleAlphaRelease
 
-      # Delete old Prerelease-alpha
-      - uses: dev-drprasad/delete-tag-and-release@v1.1
-        with:
-          tag_name: Prerelease-alpha
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          delete_release: true
+      - name: Audit Release APKs (zero debug leakage) & Generate Checksums
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/alpha/release"
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT2=$(ls -d "$SDK_ROOT"/build-tools/*/aapt2 | sort -V | tail -n 1)
+          shopt -s nullglob
+          APKS=("$APK_DIR"/*.apk)
+          if [ ${#APKS[@]} -eq 0 ]; then
+            echo "No APKs found in $APK_DIR" >&2
+            exit 1
+          fi
+          for apk in "${APKS[@]}"; do
+            echo "Auditing $apk ..."
+            if "$AAPT2" dump xmltree "$apk" --file AndroidManifest.xml | grep -Eqi "DebugRouter|DebugBridge|WidgetMatrix|app-debug"; then
+              echo "ERROR: Debug component leaked into $apk!" >&2
+              exit 1
+            fi
+          done
+          (cd "$APK_DIR" && sha256sum *.apk > SHA256SUMS.txt)
+          cat "$APK_DIR/SHA256SUMS.txt"
 
-      - name: Tag Repo
-        uses: richardsimko/update-tag@v3
-        with:
-          tag_name: Prerelease-alpha
+      - name: Publish Pre-release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="Prerelease-alpha"
+          APK_DIR="app/build/outputs/apk/alpha/release"
+          SHORT_SHA="${GITHUB_SHA::8}"
+          NOTES=$(cat <<EOF
+          Automated pre-release build from \`main\` (\`${SHORT_SHA}\`).
 
-      - name: Upload Alpha
-        uses: softprops/action-gh-release@v3
-        if: ${{  success() }}
-        with:
-          tag_name: Prerelease-alpha
-          files: app/build/outputs/apk/alpha/release/*
-          prerelease: true
-          generate_release_notes: true
+          ### APK Selection Guide
+          - **\`*-arm64-v8a-release.apk\`**: Recommended for modern Android phones, foldables, and tablets (64-bit ARM).
+          - **\`*-armeabi-v7a-release.apk\`**: For 32-bit ARM devices (e.g., many Android TVs / Sony Bravia).
+          - **\`*-universal-release.apk\`**: Universal package containing all ABIs.
+          - **\`*-x86_64-release.apk\` / \`*-x86-release.apk\`**: For x86 emulators / devices.
 
-      - name: Release Changelog Builder
-        uses: mikepenz/release-changelog-builder-action@v6
+          > Verified with zero debug components (\`aapt2\` audit passed). Check \`SHA256SUMS.txt\` for SHA-256 checksums.
+          EOF
+          )
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG" --force
+          gh release create "$TAG" \
+            "$APK_DIR"/*.apk "$APK_DIR/SHA256SUMS.txt" \
+            --title "Pre-release Alpha (${SHORT_SHA})" \
+            --notes "$NOTES" \
+            --prerelease

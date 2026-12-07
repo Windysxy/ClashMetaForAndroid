@@ -4,8 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       release-tag:
-        description: 'Release Tag (v2.x.x)'
+        description: 'Release Tag (e.g. v2.11.37 or v2.11.38)'
         required: true
+      flavor:
+        description: 'Build Flavor'
+        type: choice
+        default: 'meta'
+        options:
+          - meta
+          - alpha
+
+permissions:
+  contents: write
 
 jobs:
   BuildRelease:
@@ -15,7 +25,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      
+
       - name: Checkout submodules
         run: git submodule update --init --recursive --force
 
@@ -36,8 +46,8 @@ jobs:
 
       - name: Apply Patches
         run: |
-          cd $(go env GOROOT)
-          for p in $GITHUB_WORKSPACE/.github/patch/*.patch; do patch --verbose -p 1 < "$p"; done
+          cd "$(go env GOROOT)"
+          for p in "$GITHUB_WORKSPACE"/.github/patch/*.patch; do patch --verbose -p 1 < "$p"; done
 
       - uses: actions/cache@v5
         with:
@@ -47,87 +57,143 @@ jobs:
           key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
           restore-keys: |
             ${{ runner.os }}-go-
-      
-      - name: Convert and set version env
+
+      - name: Parse and update version if needed
         id: process-version
+        env:
+          RELEASE_TAG: ${{ inputs.release-tag }}
         run: |
-          VERSION_TAG=${{ inputs.release-tag }}
-          VERSION_TAG=${VERSION_TAG#v}                              # remove the 'v' prefix
-          IFS='.' read -ra VERSION_PARTS <<< "$VERSION_TAG"         # split into array
-          VERSION_CODE=$(printf "%1d%02d%03d" "${VERSION_PARTS[0]}" "${VERSION_PARTS[1]}" "${VERSION_PARTS[2]}")
-          
-          echo "versonName=$VERSION_TAG" >> $GITHUB_OUTPUT          # "1.2.3"
-          echo "versonCode=$VERSION_CODE" >> $GITHUB_OUTPUT         # "102003"
-      
-      # Re-write version in build.gradle.kts
-      - name: Re-write version
-        uses: Devofure/advance-android-version-actions@v1.5
-        with:
-          gradlePath: build.gradle.kts
-          versionCode: ${{ steps.process-version.outputs.versonCode }}
-          versionName: ${{ steps.process-version.outputs.versonName }}
-      
-      # If any change found, commit it and push
-      - name: Commit and push if changes
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, pathlib
+
+          raw_tag = os.environ["RELEASE_TAG"].strip()
+          version_name = raw_tag[1:] if raw_tag.startswith("v") else raw_tag
+          base_semver = version_name.split("-", 1)[0]
+          parts = base_semver.split(".")
+          if len(parts) < 3 or not all(p.isdigit() for p in parts[:3]):
+              raise SystemExit(f"Invalid release-tag format: {raw_tag} (expected vX.Y.Z or vX.Y.Z-suffix)")
+          version_code = f"{int(parts[0])}{int(parts[1]):02d}{int(parts[2]):03d}"
+
+          gradle_path = pathlib.Path("build.gradle.kts")
+          original = gradle_path.read_text(encoding="utf-8")
+          updated = re.sub(r'versionName\s*=\s*"[^"]+"', f'versionName = "{version_name}"', original, count=1)
+          updated = re.sub(r'versionCode\s*=\s*\d+', f'versionCode = {version_code}', updated, count=1)
+          if updated != original:
+              gradle_path.write_text(updated, encoding="utf-8")
+              print(f"Updated build.gradle.kts -> versionName={version_name}, versionCode={version_code}")
+          else:
+              print(f"build.gradle.kts already matches versionName={version_name}, versionCode={version_code}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"versionName={version_name}\n")
+              fh.write(f"versionCode={version_code}\n")
+          PY
+
+      - name: Commit and push version bump if changed
         run: |
-          changes=$(git diff --name-only origin/main | wc -l)
-          if [ $changes -gt 0 ]
-          then
-            newVersionName=${{ steps.process-version.outputs.versonName }}
-            newVersionCode=${{ steps.process-version.outputs.versonCode }}
-            git config --global user.name 'GitHub Action'
-            git config --global user.email 'action@github.com'
+          set -euo pipefail
+          if ! git diff --quiet build.gradle.kts; then
+            newVersionName="${{ steps.process-version.outputs.versionName }}"
+            newVersionCode="${{ steps.process-version.outputs.versionCode }}"
+            git config user.name 'github-actions[bot]'
+            git config user.email 'github-actions[bot]@users.noreply.github.com'
             git add build.gradle.kts
-            git commit -am "Bump version to $newVersionName ($newVersionCode)"
-            git tag "v$newVersionName"
-            git push --follow-tags
+            git commit -m "chore: bump version to $newVersionName ($newVersionCode)"
+            git push origin HEAD
           fi
 
       - name: Update CA
         run: |
-          sudo apt-get update && sudo apt-get install ca-certificates
+          sudo apt-get update && sudo apt-get install -y ca-certificates
           sudo update-ca-certificates
           cp -f /etc/ssl/certs/ca-certificates.crt core/src/foss/golang/clash/component/ca/ca-certificates.crt
 
-      - name: Signing properties
+      - name: Configure Signing (optional)
         env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          touch signing.properties
-          echo keystore.password="$SIGNING_STORE_PASSWORD" > signing.properties
-          echo key.alias="$SIGNING_KEY_ALIAS" >> signing.properties
-          echo key.password="$SIGNING_KEY_PASSWORD" >> signing.properties
-            
-          echo "cat signing.properties"
-          cat signing.properties
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ] && [ -n "$SIGNING_STORE_PASSWORD" ] && [ -n "$SIGNING_KEY_ALIAS" ] && [ -n "$SIGNING_KEY_PASSWORD" ]; then
+            echo "Using custom release keystore from repository secrets."
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > release.keystore
+            {
+              echo "keystore.password=$SIGNING_STORE_PASSWORD"
+              echo "key.alias=$SIGNING_KEY_ALIAS"
+              echo "key.password=$SIGNING_KEY_PASSWORD"
+            } > signing.properties
+          else
+            echo "Custom signing secrets not configured; falling back to default installable APK signing."
+            rm -f signing.properties
+          fi
 
       - name: Release Build
-        if: success()
-        run: ./gradlew --no-daemon app:assembleMetaRelease
-
-      - name: Tag Repo
-        uses: richardsimko/update-tag@v3
-        with:
-          tag_name: ${{ inputs.release-tag }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          set -euo pipefail
+          if [ "$FLAVOR" = "alpha" ]; then
+            ./gradlew --no-daemon :app:assembleAlphaRelease
+          else
+            ./gradlew --no-daemon :app:assembleMetaRelease
+          fi
 
-      - name: Upload Release
-        uses: softprops/action-gh-release@v3
-        if: ${{ success() }}
-        with:
-          tag_name: ${{ inputs.release-tag }}
-          files: app/build/outputs/apk/meta/release/*
-          generate_release_notes: true
+      - name: Audit Release APKs (zero debug leakage) & Generate Checksums
+        env:
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/${FLAVOR}/release"
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT2=$(ls -d "$SDK_ROOT"/build-tools/*/aapt2 | sort -V | tail -n 1)
+          shopt -s nullglob
+          APKS=("$APK_DIR"/*.apk)
+          if [ ${#APKS[@]} -eq 0 ]; then
+            echo "No APKs found in $APK_DIR" >&2
+            exit 1
+          fi
+          for apk in "${APKS[@]}"; do
+            echo "Auditing $apk ..."
+            if "$AAPT2" dump xmltree "$apk" --file AndroidManifest.xml | grep -Eqi "DebugRouter|DebugBridge|WidgetMatrix|app-debug"; then
+              echo "ERROR: Debug component leaked into $apk!" >&2
+              exit 1
+            fi
+          done
+          (cd "$APK_DIR" && sha256sum *.apk > SHA256SUMS.txt)
+          cat "$APK_DIR/SHA256SUMS.txt"
 
-      - name: Release Changelog Builder
-        uses: mikepenz/release-changelog-builder-action@v6
-        with:
-          configurationJson: |
-            {
-              "ignore_labels": [
-                "Update"
-              ],
-            }
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release-tag }}
+          FLAVOR: ${{ inputs.flavor }}
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/${FLAVOR}/release"
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          NOTES=$(cat <<EOF
+          Release \`${TAG}\` (\`${FLAVOR}\`, commit \`${SHORT_SHA}\`).
+
+          ### APK Selection Guide
+          - **\`*-arm64-v8a-release.apk\`**: Recommended for modern Android phones, foldables, and tablets (64-bit ARM).
+          - **\`*-armeabi-v7a-release.apk\`**: For 32-bit ARM devices (e.g., many Android TVs / Sony Bravia).
+          - **\`*-universal-release.apk\`**: Universal package containing all ABIs.
+          - **\`*-x86_64-release.apk\` / \`*-x86-release.apk\`**: For x86 emulators / devices.
+
+          > Verified with zero debug components (\`aapt2\` audit passed). Check \`SHA256SUMS.txt\` for SHA-256 checksums.
+          EOF
+          )
+          git tag -f "$TAG" HEAD
+          git push origin "refs/tags/$TAG" --force
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_DIR"/*.apk "$APK_DIR/SHA256SUMS.txt" --clobber
+            gh release edit "$TAG" --title "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" \
+              "$APK_DIR"/*.apk "$APK_DIR/SHA256SUMS.txt" \
+              --title "$TAG" \
+              --notes "$NOTES" \
+              --generate-notes
+          fi
